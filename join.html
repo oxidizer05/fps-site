@@ -222,6 +222,8 @@ body::before {
   border: 1px solid rgba(206,97,223,0.22);
   border-radius: 4px; padding: 1px 5px; white-space: nowrap;
 }
+.step-note { margin-top: 8px; }
+
 .step-btn {
   display: inline-flex; align-items: center; gap: 7px;
   margin-top: 10px;
@@ -474,7 +476,8 @@ const CONTENT = {
       {
         t: 'Join our Discord',
         d: 'Roles, team search, tournaments and verification all live there. You will land in the <span class="ch">#rules-server</span> channel.<br><b>From Russia</b> Discord opens only with a VPN, it is blocked there. Turn the VPN on before you press the button, otherwise the invite page will not load.',
-        b: { label: 'Open Discord', href: LINKS.discord, ext: true }
+        b: { label: 'Open Discord', href: LINKS.discord, ext: true },
+        note: 'In Discord, accept the rules, then click “Ранг R6” in <span class="ch">#start-here</span> to link Ubisoft.'
       },
       {
         t: 'Accept the rules and pick your game',
@@ -571,7 +574,8 @@ const CONTENT = {
       {
         t: 'Вступи в наш Discord',
         d: 'Там роли, поиск команды, турниры и верификация. После входа ты попадёшь в канал <span class="ch">#rules-server</span>.<br><b>Из России</b> Discord открывается только через VPN, там он заблокирован. Включи VPN до того, как нажмёшь кнопку, иначе приглашение не откроется.',
-        b: { label: 'Открыть Discord', href: LINKS.discord, ext: true }
+        b: { label: 'Открыть Discord', href: LINKS.discord, ext: true },
+        note: 'В Discord прими правила, затем в <span class="ch">#start-here</span> нажми „Ранг R6“, чтобы привязать Ubisoft.'
       },
       {
         t: 'Прими правила и выбери игру',
@@ -679,6 +683,7 @@ function renderSteps() {
       '<div class="step-body">' +
         '<div class="step-title">' + s.t + '</div>' +
         '<div class="step-text">' + s.d + '</div>' + btn +
+        (s.note ? '<p class="step-text step-note">' + s.note + '</p>' : '') +
       '</div></li>';
   }).join('');
   document.getElementById('hint').innerHTML = c()[track === 'player' ? 'playerHint' : 'coachHint'];
