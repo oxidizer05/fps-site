@@ -31,13 +31,18 @@
         <p data-i18n="intro">Players from women's Counter-Strike 2 tournaments documented by Liquipedia.</p>
       </div>
       <nav class="stats-nav" aria-labelledby="nav-label">
-        <span id="nav-label" class="sr-only" data-i18n="nav">CS2 stats</span>
+        <span id="nav-label" class="sr-only" data-i18n="nav">Player statistics</span>
         <a href="leaderboard.html" data-i18n="faceit">FACEIT ranking</a>
         <a href="liquipedia.html" aria-current="page" data-i18n="liquipedia">Tournament scene · Liquipedia</a>
       </nav>
     </header>
 
     <main class="content">
+      <nav class="game-nav" aria-labelledby="game-label">
+        <span id="game-label" class="sr-only" data-i18n="games">Tournament games</span>
+        <a href="liquipedia.html" data-game="cs2" aria-current="page">CS2</a>
+        <a href="liquipedia.html?game=valorant" data-game="valorant">VALORANT</a>
+      </nav>
       <section aria-labelledby="results-label">
         <h2 id="results-label" class="sr-only" data-i18n="results">Tournament players</h2>
         <div class="filters" id="filters" hidden>
@@ -68,7 +73,7 @@
         <div class="data-meta">
           <p>
             <span data-i18n="source">Data from</span>
-            <a href="https://liquipedia.net/counterstrike/Female_Tournaments" data-i18n="contributors">Liquipedia and its contributors</a>
+            <a id="liquipedia-source" href="https://liquipedia.net/counterstrike/Female_Tournaments" data-i18n="contributors">Liquipedia and its contributors</a>
             <span aria-hidden="true">·</span>
             <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
           </p>

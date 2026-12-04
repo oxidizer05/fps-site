@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build the FPS Girls CS2 tournament table from the official LiquipediaDB API."""
+"""Build the FPS Girls tournament tables from the official LiquipediaDB API."""
 
 import argparse
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 import gzip
 import hashlib
 import json
@@ -19,20 +20,36 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 API = 'https://api.liquipedia.net/api/v3/'
-WIKI = 'counterstrike'
-GAME = 'cs2'
 PAGE_SIZE = 500
 REQUEST_LIMIT = 45
 PAGE_QUERY_LIMIT = 4200
 ARCHIVE_CACHE_SECONDS = 90 * 24 * 3600
-TOURNAMENT_FILTER = '[[game::cs2]] AND [[extradata_restriction_female::1]]'
 SOURCE = {'name': 'Liquipedia and its contributors',
-          'url': 'https://liquipedia.net/counterstrike/Female_Tournaments',
           'license': 'CC BY-SA 3.0',
           'licenseUrl': 'https://creativecommons.org/licenses/by-sa/3.0/'}
 EXCLUDED_STATUS = {'cancelled', 'canceled', 'postponed', 'upcoming', 'ongoing'}
 PLAYER_SLOT = re.compile(r'p[1-9][0-9]*')
 UNRESOLVED = {'tbd', 'tba', 'bye', 'unknown', 'n/a', '-', '?'}
+
+
+@dataclass(frozen=True)
+class Game:
+    slug: str
+    wiki: str
+    api_game: str
+    title: str
+    first_day: date
+    source_page: str
+    tournament_query: str
+
+
+GAMES = {
+    'cs2': Game('cs2', 'counterstrike', 'cs2', 'CS2', date(2023, 9, 27),
+                'Female_Tournaments', '[[game::cs2]] AND [[extradata_restriction_female::1]]'),
+    'valorant': Game('valorant', 'valorant', 'val', 'VALORANT', date(2025, 1, 1),
+                     'Game_Changers_Tournaments', '[[extradata_gamechangers::true]]'),
+}
+VCT_GAME_CHANGERS = re.compile(r'^VCT/20\d{2}/Game_Changers(?:_|/|$)')
 
 
 class FeedError(Exception):
@@ -45,7 +62,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Liquipedia:
-    def __init__(self, api_key):
+    def __init__(self, api_key, game=GAMES['cs2']):
+        self.game = game
         self.http = build_opener(NoRedirect())
         self.headers = {
             'Authorization': 'Apikey ' + api_key,
@@ -63,7 +81,7 @@ class Liquipedia:
             if self.requests:
                 time.sleep(0.3)
             self.requests += 1
-            params = urlencode({'wiki': WIKI, 'conditions': conditions, 'limit': PAGE_SIZE,
+            params = urlencode({'wiki': self.game.wiki, 'conditions': conditions, 'limit': PAGE_SIZE,
                                 'offset': offset, 'order': 'objectname asc'})
             url = API + endpoint + '?' + params
             try:
@@ -81,7 +99,7 @@ class Liquipedia:
                 raise FeedError(f'Unexpected LiquipediaDB {endpoint} result.')
             for row in rows:
                 key = row.get('objectname') if isinstance(row, dict) else None
-                if not key or row.get('wiki') != WIKI or key in seen:
+                if not key or row.get('wiki') != self.game.wiki or key in seen:
                     raise FeedError(f'Invalid or repeated record in LiquipediaDB {endpoint}.')
                 seen.add(key)
                 yield row
@@ -128,19 +146,43 @@ def page_batches(titles):
 
 
 def tournament_pages(api, today):
+    game = api.game
     tournaments = {}
-    for row in api.rows('tournament', TOURNAMENT_FILTER):
-        if row.get('game') != GAME or (row.get('extradata') or {}).get('restriction_female') != 1:
+    for row in api.rows('tournament', tournament_query(game, today)):
+        title = page_title(row.get('pagename'))
+        if row.get('game') != game.api_game or not in_tournament_scope(game, row, title):
             raise FeedError('The tournament response includes records outside the requested scope.')
         if row.get('namespace') != 0 or row.get('status') in EXCLUDED_STATUS:
             continue
         end = day(row.get('enddate')) or day(row.get('sortdate'))
-        title = page_title(row.get('pagename'))
-        if title and end and date(2023, 9, 27) <= end < today:
+        if title and end and game.first_day <= end < today:
             tournaments[title] = max(tournaments.get(title, end), end)
     if not tournaments:
-        raise FeedError('LiquipediaDB returned no eligible CS2 tournaments.')
+        raise FeedError(f'LiquipediaDB returned no eligible {game.title} tournaments.')
     return tournaments
+
+
+def tournament_query(game, today):
+    if game.slug == 'cs2':
+        return game.tournament_query
+
+    # A few official VCT pages are missing the Game Changers flag. Include the
+    # canonical title ranges and validate the literal prefix on received rows.
+    flags_and_titles = [game.tournament_query]
+    for year in range(game.first_day.year, today.year + 1):
+        path = f'VCT/{year}/Game_Change'
+        flags_and_titles.append(f'([[pagename::>{path}rs]] AND [[pagename::<{path}s]])')
+    selection = ' OR '.join(flags_and_titles)
+    previous_day = game.first_day - timedelta(days=1)
+    return (f'[[game::{game.api_game}]] AND [[enddate::>{previous_day}]] AND [[enddate::<{today}]]'
+            f' AND ({selection})')
+
+
+def in_tournament_scope(game, row, title):
+    details = row.get('extradata') or {}
+    if game.slug == 'cs2':
+        return details.get('restriction_female') == 1
+    return details.get('gamechangers') == 'true' or bool(VCT_GAME_CHANGERS.match(title))
 
 
 def fetch_event_rows(api, endpoint, tournaments):
@@ -149,7 +191,7 @@ def fetch_event_rows(api, endpoint, tournaments):
             page = page_title(row.get('pagename'))
             if page not in tournaments:
                 raise FeedError(f'Unexpected tournament page in LiquipediaDB {endpoint}.')
-            if row.get('namespace') == 0 and row.get('game') in (GAME, ''):
+            if row.get('namespace') == 0 and row.get('game') in (api.game.api_game, ''):
                 yield page, row
 
 
@@ -298,7 +340,7 @@ def profile_rows(api, players):
 
 def build_snapshot(api, now, cache=None):
     tournaments = tournament_pages(api, now.date())
-    print(f'Eligible CS2 tournament pages: {len(tournaments)}', flush=True)
+    print(f'Eligible {api.game.title} tournament pages: {len(tournaments)}', flush=True)
     players = Players()
     covered = set()
     for page, row in event_rows(api, 'placement', tournaments, now.date(), cache):
@@ -326,13 +368,15 @@ def build_snapshot(api, now, cache=None):
     if not players.records or not counted or not series_with_rosters:
         raise FeedError('LiquipediaDB returned no usable roster or completed-series data.')
     print(f'Completed series: {len(counted)}; with player entries: {len(series_with_rosters)}', flush=True)
-    profiles = profile_rows(api, players)
+    # The broader Game Changers roster needs the request budget for placements
+    # and series. Its player rows already carry a verified source tournament.
+    profiles = profile_rows(api, players) if api.game.slug == 'cs2' else {}
     print(f'Linked profiles: {len(profiles)}; API requests: {api.requests}', flush=True)
     return {
         'version': 1,
-        'game': GAME,
+        'game': api.game.slug,
         'updatedAt': now.isoformat(timespec='seconds'),
-        'source': SOURCE,
+        'source': {**SOURCE, 'url': f'https://liquipedia.net/{api.game.wiki}/{api.game.source_page}'},
         'coverage': {
             'tournaments': len(tournaments),
             'tournamentsWithRosters': len(covered),
@@ -373,13 +417,16 @@ def write_json(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--game', choices=GAMES, default='cs2', help='Esports discipline to collect.')
     parser.add_argument('--cache', type=Path, help='Reuse cached archival rosters and matches.')
     args = parser.parse_args()
     token = os.environ.get('LIQUIPEDIA_DB_API_KEY', '').strip()
     if not token:
         parser.exit(1, 'Set LIQUIPEDIA_DB_API_KEY in the collector environment.\n')
     try:
-        snapshot = build_snapshot(Liquipedia(token), datetime.now(timezone.utc), args.cache)
+        game = GAMES[args.game]
+        cache = args.cache / game.slug if args.cache and game.slug != 'cs2' else args.cache
+        snapshot = build_snapshot(Liquipedia(token, game), datetime.now(timezone.utc), cache)
         write_snapshot(args.output, snapshot)
     except FeedError as error:
         parser.exit(1, f'{error}\n')

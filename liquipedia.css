@@ -150,6 +150,34 @@ button:disabled { opacity: .45; cursor: default; }
 
 .content { padding: 22px 30px; }
 
+.game-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.game-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.game-nav a:hover, .game-nav a[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--highlight);
+}
+
+.game-nav a[aria-current="page"] { background: #211626; }
+
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(126px, .32fr) minmax(190px, .42fr);

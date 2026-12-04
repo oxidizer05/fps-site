@@ -6,7 +6,8 @@ const I18N = {
     language: 'Language',
     heading: 'CS2 tournament scene',
     intro: "Players from women's Counter-Strike 2 tournaments documented by Liquipedia.",
-    nav: 'CS2 stats',
+    nav: 'Player statistics',
+    games: 'Tournament games',
     faceit: 'FACEIT ranking',
     liquipedia: 'Tournament scene · Liquipedia',
     results: 'Tournament players',
@@ -51,7 +52,8 @@ const I18N = {
     language: 'Язык',
     heading: 'Турнирная сцена CS2',
     intro: 'Участники женских турниров Counter-Strike 2, задокументированных в Liquipedia.',
-    nav: 'Статистика CS2',
+    nav: 'Статистика игроков',
+    games: 'Игры в турнирной статистике',
     faceit: 'Рейтинг FACEIT',
     liquipedia: 'Турнирная сцена · Liquipedia',
     results: 'Участники турниров',
@@ -94,10 +96,34 @@ const I18N = {
 };
 
 const PAGE_SIZE = 24;
-const LIQUIPEDIA = 'https://liquipedia.net/counterstrike/';
+const GAMES = {
+  cs2: {
+    wiki: 'https://liquipedia.net/counterstrike/',
+    sourcePage: 'Female_Tournaments',
+  },
+  valorant: {
+    wiki: 'https://liquipedia.net/valorant/',
+    sourcePage: 'Game_Changers_Tournaments',
+    en: {
+      title: 'VALORANT tournament scene · Liquipedia — FPS Girls',
+      heading: 'VALORANT tournament scene',
+      intro: 'Players from Game Changers tournaments documented by Liquipedia.',
+      method: 'The dataset covers selected Game Changers tournaments documented by Liquipedia. Qualifiers and stages count when included as separate tournament pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.',
+    },
+    ru: {
+      title: 'Турнирная сцена VALORANT · Liquipedia — FPS Girls',
+      heading: 'Турнирная сцена VALORANT',
+      intro: 'Участники турниров Game Changers по данным Liquipedia.',
+      method: 'В выборку входят отдельные турниры Game Changers из Liquipedia. Квалификации и стадии учитываются, когда их страницы входят в выборку. Год определяем по дате окончания турнира. Серии и дату последнего матча считаем по завершённым матчам с указанными игроками. У игрока из состава может быть ноль подтверждённых серий. Варианты написания ника могут отображаться отдельными строками. Команда указана по последней записи за выбранные годы.',
+    },
+  },
+};
+const requestedGame = new URLSearchParams(location.search).get('game');
+const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : 'cs2';
+const gameConfig = GAMES[game];
 const dom = Object.fromEntries(
   ['filters', 'search', 'year', 'sort', 'results-status', 'players', 'rows',
-    'pagination', 'previous', 'pages', 'next', 'coverage', 'updated']
+    'pagination', 'previous', 'pages', 'next', 'coverage', 'updated', 'liquipedia-source']
     .map(id => [id, document.getElementById(id)]),
 );
 
@@ -108,9 +134,10 @@ let page = 1;
 
 function setLanguage(language) {
   lang = Object.hasOwn(I18N, language) ? language : 'en';
-  const messages = I18N[lang];
+  const messages = { ...I18N[lang], ...gameConfig[lang] };
   document.documentElement.lang = lang;
   document.title = messages.title;
+  if (gameConfig[lang]) document.querySelector('meta[name="description"]').content = messages.intro;
   document.querySelectorAll('[data-i18n]').forEach(element => {
     element.textContent = messages[element.dataset.i18n];
   });
@@ -178,7 +205,7 @@ function wikiUrl(pageTitle) {
   if (typeof pageTitle !== 'string' || !pageTitle.trim()) return null;
   const segments = pageTitle.trim().replaceAll(' ', '_').split('/');
   if (segments.some(segment => !segment || segment === '.' || segment === '..')) return null;
-  return LIQUIPEDIA + segments.map(encodeURIComponent).join('/');
+  return gameConfig.wiki + segments.map(encodeURIComponent).join('/');
 }
 
 function link(url, text, label) {
@@ -294,10 +321,10 @@ function changePage(offset) {
 
 async function load() {
   try {
-    const response = await fetch('liquipedia-cs2.json');
+    const response = await fetch('liquipedia-' + game + '.json');
     if (!response.ok) throw new Error('Snapshot unavailable');
     const data = await response.json();
-    if (data.version !== 1 || data.game !== 'cs2' || !data.coverage || !Array.isArray(data.players)) {
+    if (data.version !== 1 || data.game !== game || !data.coverage || !Array.isArray(data.players)) {
       throw new Error('Unexpected snapshot format');
     }
 
@@ -336,6 +363,12 @@ document.querySelectorAll('[data-lang]').forEach(button => {
     }
   });
 });
+
+document.querySelectorAll('.game-nav [data-game]').forEach(anchor => {
+  if (anchor.dataset.game === game) anchor.setAttribute('aria-current', 'page');
+  else anchor.removeAttribute('aria-current');
+});
+dom['liquipedia-source'].href = wikiUrl(gameConfig.sourcePage);
 
 setLanguage(initialLanguage());
 load();
