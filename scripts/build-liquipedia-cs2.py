@@ -24,6 +24,11 @@ PAGE_SIZE = 500
 REQUEST_LIMIT = 45
 PAGE_QUERY_LIMIT = 4200
 ARCHIVE_CACHE_SECONDS = 90 * 24 * 3600
+ARCHIVE_CACHE_VERSION = 2
+MAX_RECENT_TOURNAMENTS = 5
+STANDARD_TIERS = ('S-Tier', 'A-Tier', 'B-Tier', 'C-Tier')
+TIER_RANK = {tier: rank for rank, tier in enumerate(STANDARD_TIERS)}
+PLACEMENT = re.compile(r'([1-9][0-9]{0,2})(?:[-–]([1-9][0-9]{0,2}))?')
 SOURCE = {'name': 'Liquipedia and its contributors',
           'license': 'CC BY-SA 3.0',
           'licenseUrl': 'https://creativecommons.org/licenses/by-sa/3.0/'}
@@ -41,6 +46,13 @@ class Game:
     first_day: date
     source_page: str
     tournament_query: str
+
+
+@dataclass(frozen=True)
+class Tournament:
+    name: str
+    date: date
+    tier: str | None
 
 
 GAMES = {
@@ -156,10 +168,24 @@ def tournament_pages(api, today):
             continue
         end = day(row.get('enddate')) or day(row.get('sortdate'))
         if title and end and game.first_day <= end < today:
-            tournaments[title] = max(tournaments.get(title, end), end)
+            event = Tournament(label(row.get('name')) or title.replace('_', ' '), end, tournament_tier(row))
+            previous = tournaments.get(title)
+            if previous is None or (event.date, event.tier is not None, event.name, event.tier or '') > (
+                previous.date, previous.tier is not None, previous.name, previous.tier or ''
+            ):
+                tournaments[title] = event
     if not tournaments:
         raise FeedError(f'LiquipediaDB returned no eligible {game.title} tournaments.')
     return tournaments
+
+
+def tournament_tier(row):
+    # Both game wikis map the same numeric identifiers to S–C tiers.
+    # Qualifier and Weekly are separate event types, not tier values.
+    value = str(row.get('liquipediatier', '')).strip()
+    if value in ('1', '2', '3', '4'):
+        return STANDARD_TIERS[int(value) - 1]
+    return value if value in STANDARD_TIERS else None
 
 
 def tournament_query(game, today):
@@ -197,7 +223,8 @@ def fetch_event_rows(api, endpoint, tournaments):
 
 def archive_row(endpoint, row):
     if endpoint == 'placement':
-        fields = ('date', 'opponentname', 'opponenttype', 'opponentplayers')
+        fields = ('date', 'opponentname', 'opponenttemplate', 'opponenttype',
+                  'opponentplayers', 'placement', 'mode')
         record = {key: row.get(key) for key in fields}
         roster = record['opponentplayers']
         if isinstance(roster, dict):
@@ -209,7 +236,7 @@ def archive_row(endpoint, row):
     sides = match_sides(row)
     if sides:
         record['match2opponents'] = [
-            {'status': side['status'], 'name': side.get('name'),
+            {'status': side['status'], 'name': side.get('name'), 'template': side.get('template'),
              'match2players': [dict(zip(('name', 'displayname', 'flag'), player))
                                for player in match_players(side)]}
             for side in sides
@@ -219,14 +246,14 @@ def archive_row(endpoint, row):
 
 def event_rows(api, endpoint, tournaments, today, cache):
     groups = defaultdict(dict)
-    for page, day in tournaments.items():
-        groups[day.year][page] = day
+    for page, event in tournaments.items():
+        groups[event.date.year][page] = event
     for year, pages in sorted(groups.items()):
         if cache is None or year >= today.year:
             yield from fetch_event_rows(api, endpoint, pages)
             continue
         fingerprint = hashlib.sha256('\n'.join(sorted(pages)).encode()).hexdigest()[:16]
-        cache_file = cache / f'{endpoint}-{year}-{fingerprint}.json'
+        cache_file = cache / f'v{ARCHIVE_CACHE_VERSION}-{endpoint}-{year}-{fingerprint}.json'
         try:
             if time.time() - cache_file.stat().st_mtime < ARCHIVE_CACHE_SECONDS:
                 cached = json.loads(cache_file.read_text(encoding='utf-8'))
@@ -279,17 +306,63 @@ def match_players(side):
                 yield player
 
 
+def placement_value(row):
+    if label(row.get('mode')).casefold().startswith('award'):
+        return None
+    found = PLACEMENT.fullmatch(label(row.get('placement')))
+    if not found:
+        return None
+    first, last = found.groups()
+    if last and int(last) <= int(first):
+        return None
+    return f'{first}-{last}' if last else first
+
+
+def team_key(name, template):
+    return (' '.join(label(template).replace('_', ' ').casefold().split()),
+            ' '.join(label(name).replace('_', ' ').casefold().split()))
+
+
+def same_team(first, second):
+    if first[0] and second[0]:
+        return first[0] == second[0]
+    return bool(first[1]) and first[1] == second[1]
+
+
+def confirmed_opponents(sides):
+    first, second = (team_key(side.get('name'), side.get('template')) for side in sides)
+    # Compare the structured team templates if both are supplied; otherwise
+    # require two different named sides to associate the result with a player.
+    if first[0] and second[0]:
+        return first[0] != second[0]
+    return bool(first[1] and second[1] and first[1] != second[1])
+
+
+def best_result_key(result, tournaments):
+    page = result['page']
+    tournament = tournaments[page]
+    first, _, last = result['place'].partition('-')
+    return (int(first), int(last or first), TIER_RANK.get(tournament.tier, len(TIER_RANK)),
+            -tournament.date.toordinal(), page)
+
+
 class Players:
     def __init__(self):
         self.records = defaultdict(dict)
+        self.outcomes = defaultdict(dict)
 
-    def add(self, player, tournament, year, seen, team, match=None):
+    def add(self, player, tournament, year, seen, team, match=None, *, template=None, place=None, won=None):
         page, nickname, country = player
         seasons = self.records[page]
-        record = seasons.setdefault(year, {'tournaments': set(), 'series': set(), 'latest': None,
+        record = seasons.setdefault(year, {'tournaments': {}, 'series': set(), 'latest': None,
                                             'last_played': None, 'country': None})
-        record['tournaments'].add(tournament)
-        recent = (seen, bool(match), tournament, label(team), nickname)
+        team = label(team)
+        recent = (seen, bool(match), tournament, team, nickname)
+        identity = team_key(team, template)
+        entry = record['tournaments'].setdefault(tournament, {'latest': (recent, identity), 'placements': set()})
+        entry['latest'] = max(entry['latest'], (recent, identity))
+        if place and any(identity):
+            entry['placements'].add((identity, place))
         if record['latest'] is None or recent > record['latest']:
             record['latest'] = recent
         if country and (record['country'] is None or recent >= record['country'][0]):
@@ -297,26 +370,64 @@ class Players:
         if match:
             record['series'].add(match)
             record['last_played'] = max(record['last_played'] or seen, seen)
+            if won is not None:
+                self.record_outcome(page, match, year, seen, won)
 
-    def export(self, profiles):
+    def record_outcome(self, page, match, year, seen, won):
+        # An identical LPDB match can be listed by several tournament pages.
+        # Prefer the season matching the match date; contradictory sides do
+        # not produce a confirmed result for this player.
+        season = (abs(seen.year - year), year)
+        earlier = self.outcomes[page].get(match)
+        if earlier is not None:
+            old_season, old_result = earlier
+            season = min(season, old_season)
+            if old_result != won:
+                won = None
+        self.outcomes[page][match] = (season, won)
+
+    def season_stats(self, record, tournaments, wins, losses):
+        events = []
+        for page, entry in record['tournaments'].items():
+            latest, team = entry['latest']
+            places = {place for identity, place in entry['placements'] if same_team(team, identity)}
+            events.append({'page': page, 'team': latest[3] or None,
+                           'place': next(iter(places)) if len(places) == 1 else None})
+        best = min((event for event in events if event['place']),
+                   key=lambda event: best_result_key(event, tournaments), default=None)
+        events.sort(key=lambda event: (-tournaments[event['page']].date.toordinal(), event['page']))
+        return {
+            'team': record['latest'][3] or None,
+            'tournaments': len(events),
+            'series': len(record['series']),
+            'lastPlayed': record['last_played'].isoformat() if record['last_played'] else None,
+            'lastSeen': record['latest'][0].isoformat(),
+            'sourcePage': record['latest'][2],
+            'bestResult': {'page': best['page'], 'place': best['place']} if best else None,
+            'recentTournaments': events[:MAX_RECENT_TOURNAMENTS],
+            'wins': wins,
+            'losses': losses,
+        }
+
+    def export(self, profiles, tournaments):
         output = []
         for page, seasons in self.records.items():
             profile = profiles.get(page, {})
             latest = max(record['latest'] for record in seasons.values())
             countries = [record['country'] for record in seasons.values() if record['country']]
+            wins = defaultdict(int)
+            losses = defaultdict(int)
+            for (_, year), won in self.outcomes.get(page, {}).values():
+                if won is True:
+                    wins[year] += 1
+                elif won is False:
+                    losses[year] += 1
             output.append({
                 'nickname': label(profile.get('id')) or latest[-1],
                 'country': label(profile.get('nationality')) or (max(countries)[1] if countries else None),
                 'page': page if profile else None,
                 'years': {
-                    str(year): {
-                        'team': record['latest'][3] or None,
-                        'tournaments': len(record['tournaments']),
-                        'series': len(record['series']),
-                        'lastPlayed': record['last_played'].isoformat() if record['last_played'] else None,
-                        'lastSeen': record['latest'][0].isoformat(),
-                        'sourcePage': record['latest'][2],
-                    }
+                    str(year): self.season_stats(record, tournaments, wins[year], losses[year])
                     for year, record in sorted(seasons.items())
                 },
             })
@@ -344,10 +455,12 @@ def build_snapshot(api, now, cache=None):
     players = Players()
     covered = set()
     for page, row in event_rows(api, 'placement', tournaments, now.date(), cache):
-        end = tournaments[page]
+        end = tournaments[page].date
         seen = min(day(row.get('date')) or end, end)
+        place = placement_value(row)
         for player in placement_players(row):
-            players.add(player, page, end.year, seen, row.get('opponentname'))
+            players.add(player, page, end.year, seen, row.get('opponentname'),
+                        template=row.get('opponenttemplate'), place=place)
             covered.add(page)
     print(f'Placement rosters: {len(covered)} pages; {len(players.records)} player records', flush=True)
 
@@ -360,9 +473,12 @@ def build_snapshot(api, now, cache=None):
         if not sides or not match or not seen or seen >= now.date():
             continue
         counted.add(match)
-        for side in sides:
+        verified_sides = confirmed_opponents(sides)
+        for index, side in enumerate(sides, start=1):
+            won = str(index) == str(row['winner']) if verified_sides else None
             for player in match_players(side):
-                players.add(player, page, tournaments[page].year, seen, side.get('name'), match)
+                players.add(player, page, tournaments[page].date.year, seen, side.get('name'), match,
+                            template=side.get('template'), won=won)
                 covered.add(page)
                 series_with_rosters.add(match)
     if not players.records or not counted or not series_with_rosters:
@@ -382,10 +498,12 @@ def build_snapshot(api, now, cache=None):
             'tournamentsWithRosters': len(covered),
             'series': len(counted),
             'seriesWithRosters': len(series_with_rosters),
-            'from': min(tournaments.values()).isoformat(),
-            'to': max(tournaments.values()).isoformat(),
+            'from': min(event.date for event in tournaments.values()).isoformat(),
+            'to': max(event.date for event in tournaments.values()).isoformat(),
         },
-        'players': players.export(profiles),
+        'events': {page: {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier}
+                   for page, event in sorted(tournaments.items())},
+        'players': players.export(profiles, tournaments),
     }
 
 

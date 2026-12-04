@@ -15,6 +15,26 @@ const I18N = {
     searchPlaceholder: 'Enter a nickname',
     year: 'Tournament year',
     allYears: 'All years',
+    region: 'Region',
+    allRegions: 'All regions',
+    northAmerica: 'North America',
+    latinAmerica: 'Latin America',
+    europe: 'Europe',
+    mena: 'Middle East and North Africa',
+    asia: 'Asia',
+    oceania: 'Oceania',
+    otherRegion: 'Other region',
+    unknownRegion: 'Unknown region',
+    teamPlaceholder: 'Enter a team name',
+    activity: 'Activity',
+    anyDate: 'Any date',
+    last90Days: 'Last 90 days',
+    bestResult: 'Best result',
+    closePlayer: 'Close',
+    recentTournaments: 'Recent tournaments',
+    noRecent: 'No tournament history in this period.',
+    noSeriesRecord: 'No confirmed win–loss record in this period.',
+    seriesRecord: (wins, losses, percent) => wins + ' wins · ' + losses + ' losses · ' + percent + ' win rate',
     sort: 'Sort by',
     sortRecent: 'Most recent match',
     sortTournaments: 'Most tournaments',
@@ -61,6 +81,26 @@ const I18N = {
     searchPlaceholder: 'Введи ник',
     year: 'Год турнира',
     allYears: 'Все годы',
+    region: 'Регион',
+    allRegions: 'Все регионы',
+    northAmerica: 'Северная Америка',
+    latinAmerica: 'Латинская Америка',
+    europe: 'Европа',
+    mena: 'Ближний Восток и Северная Африка',
+    asia: 'Азия',
+    oceania: 'Океания',
+    otherRegion: 'Другой регион',
+    unknownRegion: 'Регион неизвестен',
+    teamPlaceholder: 'Введи название команды',
+    activity: 'Активность',
+    anyDate: 'За всё время',
+    last90Days: 'За последние 90 дней',
+    bestResult: 'Лучший результат',
+    closePlayer: 'Закрыть',
+    recentTournaments: 'Последние турниры',
+    noRecent: 'За этот период нет истории турниров.',
+    noSeriesRecord: 'За этот период нет подтверждённого баланса серий.',
+    seriesRecord: (wins, losses, percent) => 'Победы ' + wins + ' · поражения ' + losses + ' · ' + percent + ' побед',
     sort: 'Сортировка',
     sortRecent: 'Последний матч',
     sortTournaments: 'Больше турниров',
@@ -132,8 +172,10 @@ const requestedGame = new URLSearchParams(location.search).get('game');
 const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : null;
 const gameConfig = GAMES[game];
 const dom = Object.fromEntries(
-  ['game-stats', 'filters', 'search', 'year', 'sort', 'results-status', 'players', 'rows',
-    'pagination', 'previous', 'pages', 'next', 'coverage', 'updated', 'liquipedia-source']
+  ['game-stats', 'filters', 'search', 'year', 'region', 'team-search', 'activity', 'sort',
+    'results-status', 'players', 'rows', 'pagination', 'previous', 'pages', 'next', 'coverage',
+    'updated', 'liquipedia-source', 'player-dialog', 'player-dialog-title', 'player-dialog-period',
+    'player-dialog-record', 'player-dialog-tournaments', 'player-dialog-source']
     .map(id => [id, document.getElementById(id)]),
 );
 
@@ -175,11 +217,93 @@ function normalize(value) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-function totalsByYear(years) {
+function regionLookup() {
+  if (typeof leaderboardRegion !== 'function') return null;
+  const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
+  // Liquipedia usually gives country names instead of ISO codes.
+  const codes = new Map(Object.entries({
+    'hong kong': 'hk', turkey: 'tr', palestine: 'ps', myanmar: 'mm',
+    'bosnia and herzegovina': 'ba', wales: 'gb', scotland: 'gb', england: 'gb', macau: 'mo',
+  }));
+  for (const code of leaderboardCountryRegions.keys()) {
+    const name = english.of(code.toUpperCase());
+    if (name) codes.set(normalize(name), code);
+  }
+  return country => {
+    const name = typeof country === 'string' ? country.trim() : '';
+    return leaderboardRegion(codes.get(normalize(name)) || name);
+  };
+}
+
+function placeBounds(value) {
+  const match = /^([1-9]\d*)(?:[–-]([1-9]\d*))?$/.exec(value);
+  if (!match) return [];
+  const start = Number(match[1]);
+  const end = Number(match[2] || match[1]);
+  return end >= start ? [start, end] : [];
+}
+
+function formatPlace(value) {
+  const [start, end] = placeBounds(value);
+  if (!start) return '';
+  const place = start === end ? String(start) : start + '–' + end;
+  if (lang === 'ru') return place + '-е место';
+  const ordinal = value => value + (['11', '12', '13'].includes(String(value).slice(-2))
+    ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[value % 10] || 'th'));
+  return start === end ? ordinal(start) : ordinal(start) + '–' + ordinal(end);
+}
+
+function eventFor(events, tournamentPage) {
+  return Object.hasOwn(events, tournamentPage) ? events[tournamentPage] : {};
+}
+
+function tierRank(tier) {
+  const letter = /^([SABCD])-Tier$/i.exec(tier)?.[1];
+  return letter ? 'SABCD'.indexOf(letter.toUpperCase()) : Infinity;
+}
+
+function compareEventRecency(a, b, events) {
+  const left = eventFor(events, a.page).date || '';
+  const right = eventFor(events, b.page).date || '';
+  return (left < right ? 1 : left > right ? -1 : 0) || (a.page < b.page ? -1 : a.page > b.page ? 1 : 0);
+}
+
+function compareBestResults(a, b, events) {
+  const [aStart, aEnd] = placeBounds(a.place);
+  const [bStart, bEnd] = placeBounds(b.place);
+  return aStart - bStart || aEnd - bEnd ||
+    tierRank(eventFor(events, a.page).tier) - tierRank(eventFor(events, b.page).tier) ||
+    compareEventRecency(a, b, events);
+}
+
+function hasSeriesRecord(stats) {
+  return [stats.wins, stats.losses].every(count => Number.isInteger(count) && count >= 0);
+}
+
+function totalsByYear(years, events) {
   const total = { team: null, tournaments: 0, series: 0, lastPlayed: null };
+  const seasons = Object.values(years);
+  const completeSeriesRecord = seasons.every(hasSeriesRecord);
+  const recent = new Map();
   let lastTeam = '';
   let lastSeen = '';
-  for (const year of Object.values(years)) {
+  if (completeSeriesRecord) {
+    total.wins = 0;
+    total.losses = 0;
+  }
+  for (const year of seasons) {
+    if (completeSeriesRecord) {
+      total.wins += year.wins;
+      total.losses += year.losses;
+    }
+    const best = year.bestResult;
+    if (best?.page && placeBounds(best.place).length &&
+        (!total.bestResult || compareBestResults(best, total.bestResult, events) < 0)) {
+      total.bestResult = best;
+    }
+    for (const event of year.recentTournaments || []) {
+      if (event?.page) recent.set(event.page, event);
+    }
     total.tournaments += year.tournaments;
     total.series += year.series;
     if (year.lastPlayed && (!total.lastPlayed || year.lastPlayed > total.lastPlayed)) {
@@ -194,6 +318,9 @@ function totalsByYear(years) {
       lastSeen = year.lastSeen;
     }
   }
+  total.recentTournaments = [...recent.values()]
+    .sort((a, b) => compareEventRecency(a, b, events))
+    .slice(0, 5);
   return total;
 }
 
@@ -230,7 +357,7 @@ function cell(row, column, value) {
   const element = row.insertCell();
   element.className = column;
   element.setAttribute('role', 'cell');
-  if (['team', 'tournaments', 'series', 'lastPlayed'].includes(column)) {
+  if (['team', 'bestResult', 'tournaments', 'series', 'lastPlayed'].includes(column)) {
     const label = document.createElement('span');
     label.className = 'mobile-label';
     label.textContent = I18N[lang][column];
@@ -242,13 +369,103 @@ function cell(row, column, value) {
   if (column === 'lastPlayed') element.classList.add('date');
 }
 
+function tournamentName(tournamentPage, event) {
+  return event.name || tournamentPage.replaceAll('_', ' ');
+}
+
+function bestResultLink(result) {
+  if (!result) return '—';
+  const { page: tournamentPage, place } = result;
+  const href = wikiUrl(tournamentPage);
+  const formatted = formatPlace(place);
+  if (!href || !formatted) return '—';
+  const event = eventFor(snapshot.events, tournamentPage);
+  const title = tournamentName(tournamentPage, event);
+  const anchor = link(href, formatted, [formatted, event.tier, title].filter(Boolean).join(' · '));
+  anchor.className = 'best-result-link';
+  if (event.tier) {
+    const tier = document.createElement('span');
+    tier.className = 'best-result-tier';
+    tier.textContent = event.tier;
+    anchor.append(tier);
+  }
+  const name = document.createElement('span');
+  name.className = 'best-result-name';
+  name.textContent = title;
+  anchor.append(name);
+  return anchor;
+}
+
+function dialogTournament(result) {
+  const event = eventFor(snapshot.events, result.page);
+  const title = tournamentName(result.page, event);
+  const href = wikiUrl(result.page);
+  const item = document.createElement('li');
+  item.append(href ? link(href, title, title) : title);
+  const info = [event.date && formatDate(event.date), result.team, formatPlace(result.place), event.tier].filter(Boolean);
+  if (info.length) {
+    const details = document.createElement('span');
+    details.className = 'player-event-meta';
+    details.textContent = info.join(' · ');
+    item.append(details);
+  }
+  return item;
+}
+
+function showPlayer(player, stats) {
+  const messages = I18N[lang];
+  dom['player-dialog-title'].textContent = player.nickname;
+  dom['player-dialog-period'].textContent = dom.year.value || messages.allYears;
+  const series = hasSeriesRecord(stats) ? stats.wins + stats.losses : 0;
+  const record = dom['player-dialog-record'];
+  if (series) {
+    const number = new Intl.NumberFormat(lang);
+    const percent = new Intl.NumberFormat(lang, { style: 'percent' });
+    const summary = document.createElement('strong');
+    summary.textContent = messages.seriesRecord(
+      number.format(stats.wins), number.format(stats.losses), percent.format(stats.wins / series),
+    );
+    record.replaceChildren(summary);
+  } else {
+    record.textContent = messages.noSeriesRecord;
+  }
+
+  const events = (stats.recentTournaments || []).filter(tournament => tournament?.page).slice(0, 5);
+  const history = dom['player-dialog-tournaments'];
+  if (events.length) {
+    history.replaceChildren(...events.map(dialogTournament));
+  } else {
+    const entry = document.createElement('li');
+    entry.textContent = messages.noRecent;
+    history.replaceChildren(entry);
+  }
+
+  const profile = wikiUrl(player.page);
+  const source = wikiUrl(stats.sourcePage);
+  const sourceBox = dom['player-dialog-source'];
+  sourceBox.replaceChildren();
+  if (profile) {
+    const text = messages.profile(player.nickname);
+    sourceBox.append(link(profile, text, text));
+  } else if (source && !events.length) {
+    sourceBox.append(link(source, messages.eventLink, messages.event(player.nickname)));
+  }
+  sourceBox.hidden = !sourceBox.hasChildNodes();
+  dom['player-dialog'].showModal();
+}
+
 function createRow(player, stats, countryNames, number) {
   const messages = I18N[lang];
   const row = document.createElement('tr');
   row.setAttribute('role', 'row');
   const profile = wikiUrl(player.page);
   const source = profile ? null : wikiUrl(stats.sourcePage);
-  const name = profile ? link(profile, player.nickname, messages.profile(player.nickname)) : player.nickname;
+  const name = document.createElement('button');
+  name.type = 'button';
+  name.className = 'player-button';
+  name.textContent = player.nickname;
+  name.setAttribute('aria-haspopup', 'dialog');
+  name.addEventListener('click', () => showPlayer(player, stats));
   const team = document.createDocumentFragment();
   if (stats.team) team.append(stats.team);
   if (source) {
@@ -261,6 +478,7 @@ function createRow(player, stats, countryNames, number) {
   cell(row, 'player', name);
   cell(row, 'country', countryName(player.country, countryNames));
   cell(row, 'team', team);
+  cell(row, 'bestResult', bestResultLink(stats.bestResult));
   cell(row, 'tournaments', number.format(stats.tournaments));
   cell(row, 'series', number.format(stats.series));
   cell(row, 'lastPlayed', formatDate(stats.lastPlayed));
@@ -291,9 +509,18 @@ function render() {
   const query = normalize(dom.search.value.trim());
   const year = dom.year.value;
   const order = dom.sort.value;
+  const region = dom.region.value;
+  const team = normalize(dom['team-search'].value.trim());
+  const recentOnly = dom.activity.value === 'recent';
+  const now = Date.now();
+  const cutoff = recentOnly ? new Date(now - 90 * 86400000).toISOString().slice(0, 10) : '';
+  const today = recentOnly ? new Date(now).toISOString().slice(0, 10) : '';
   const rows = snapshot.players
     .map(player => ({ player, stats: year ? player.years[year] : player.total }))
-    .filter(({ player, stats }) => stats && player.searchName.includes(query));
+    .filter(({ player, stats }) => stats && player.searchName.includes(query) &&
+      (!region || player.region === region) &&
+      (!team || normalize(stats.team || '').includes(team)) &&
+      (!recentOnly || (stats.lastPlayed >= cutoff && stats.lastPlayed <= today)));
 
   rows.sort((a, b) => {
     if (order === 'lastPlayed') {
@@ -340,9 +567,13 @@ async function load() {
     }
 
     const years = new Set();
+    const events = data.events || {};
+    const regionOf = regionLookup();
+    dom.region.disabled = !regionOf;
     const players = data.players.map(player => {
       Object.keys(player.years).forEach(year => years.add(year));
-      return { ...player, searchName: normalize(player.nickname), total: totalsByYear(player.years) };
+      return { ...player, region: regionOf?.(player.country) || 'unspecified', searchName: normalize(player.nickname),
+        total: totalsByYear(player.years, events) };
     });
     for (const year of [...years].sort().reverse()) {
       const option = document.createElement('option');
@@ -350,7 +581,7 @@ async function load() {
       option.textContent = year;
       dom.year.append(option);
     }
-    snapshot = { ...data, players };
+    snapshot = { ...data, events, players };
     dom.filters.hidden = players.length === 0;
   } catch {
     loadError = true;
@@ -358,7 +589,10 @@ async function load() {
   render();
 }
 
-for (const [control, event] of [[dom.search, 'input'], [dom.year, 'change'], [dom.sort, 'change']]) {
+for (const [control, event] of [
+  [dom.search, 'input'], [dom['team-search'], 'input'], [dom.year, 'change'],
+  [dom.region, 'change'], [dom.activity, 'change'], [dom.sort, 'change'],
+]) {
   control.addEventListener(event, () => {
     page = 1;
     render();

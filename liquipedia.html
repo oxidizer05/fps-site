@@ -9,8 +9,9 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="liquipedia.css?v=game-menu">
-  <script src="liquipedia.js?v=game-menu" defer></script>
+  <link rel="stylesheet" href="liquipedia.css?v=player-stats">
+  <script src="leaderboard-regions.js" defer></script>
+  <script src="liquipedia.js?v=player-stats" defer></script>
 </head>
 <body>
   <div class="page">
@@ -64,6 +65,31 @@
             </select>
           </label>
           <label>
+            <span data-i18n="region">Region</span>
+            <select id="region">
+              <option value="" data-i18n="allRegions">All regions</option>
+              <option value="na" data-i18n="northAmerica">North America</option>
+              <option value="latam" data-i18n="latinAmerica">Latin America</option>
+              <option value="eu" data-i18n="europe">Europe</option>
+              <option value="mena" data-i18n="mena">Middle East and North Africa</option>
+              <option value="asia" data-i18n="asia">Asia</option>
+              <option value="oceania" data-i18n="oceania">Oceania</option>
+              <option value="other" data-i18n="otherRegion">Other region</option>
+              <option value="unspecified" data-i18n="unknownRegion">Unknown region</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="team">Last known team</span>
+            <input id="team-search" type="search" autocomplete="off" data-placeholder="teamPlaceholder" placeholder="Enter a team name">
+          </label>
+          <label>
+            <span data-i18n="activity">Activity</span>
+            <select id="activity">
+              <option value="" data-i18n="anyDate">Any date</option>
+              <option value="recent" data-i18n="last90Days">Last 90 days</option>
+            </select>
+          </label>
+          <label>
             <span data-i18n="sort">Sort by</span>
             <select id="sort">
               <option value="lastPlayed" data-i18n="sortRecent">Most recent match</option>
@@ -92,6 +118,7 @@
               <th scope="col" role="columnheader" data-i18n="player">Player</th>
               <th scope="col" role="columnheader" data-i18n="country">Country</th>
               <th scope="col" role="columnheader" data-i18n="team">Last known team</th>
+              <th scope="col" role="columnheader" data-i18n="bestResult">Best result</th>
               <th scope="col" role="columnheader" class="number" data-i18n="tournaments">Tournaments</th>
               <th scope="col" role="columnheader" class="number" data-i18n="series">Series</th>
               <th scope="col" role="columnheader" class="date" data-i18n="lastPlayed">Last match</th>
@@ -113,6 +140,22 @@
           <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
         </details>
       </section>
+
+      <dialog id="player-dialog" aria-labelledby="player-dialog-title">
+        <header class="player-dialog-header">
+          <div>
+            <h2 id="player-dialog-title"></h2>
+            <p id="player-dialog-period"></p>
+          </div>
+          <form method="dialog">
+            <button id="close-player-dialog" autofocus data-i18n="closePlayer">Close</button>
+          </form>
+        </header>
+        <p id="player-dialog-record" class="player-dialog-record"></p>
+        <h3 data-i18n="recentTournaments">Recent tournaments</h3>
+        <ul id="player-dialog-tournaments" class="player-events"></ul>
+        <p id="player-dialog-source" class="player-dialog-source" hidden></p>
+      </dialog>
     </main>
 
   </div>

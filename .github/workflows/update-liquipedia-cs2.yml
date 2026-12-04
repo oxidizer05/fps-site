@@ -47,8 +47,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/fpsgirls-liquipedia-cache
-          key: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v1-${{ github.run_id }}
-          restore-keys: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v1-
+          key: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v2-${{ github.run_id }}
+          restore-keys: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v2-
 
       - name: Build the public snapshot
         env:
