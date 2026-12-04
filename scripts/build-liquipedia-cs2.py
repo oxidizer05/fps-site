@@ -27,7 +27,7 @@ ARCHIVE_CACHE_SECONDS = 90 * 24 * 3600
 ARCHIVE_CACHE_VERSION = 2
 MAX_RECENT_TOURNAMENTS = 5
 STANDARD_TIERS = ('S-Tier', 'A-Tier', 'B-Tier', 'C-Tier')
-TIER_RANK = {tier: rank for rank, tier in enumerate(STANDARD_TIERS)}
+TIER_RANK = {tier: rank for rank, tier in enumerate((*STANDARD_TIERS, 'D-Tier'))}
 PLACEMENT = re.compile(r'([1-9][0-9]{0,2})(?:[-–]([1-9][0-9]{0,2}))?')
 SOURCE = {'name': 'Liquipedia and its contributors',
           'license': 'CC BY-SA 3.0',
@@ -344,33 +344,39 @@ def apex_lobby_sides(row):
     return placed if len(placed) >= 3 else []
 
 
-def apex_games_by_slot(row):
-    # Unlike a lobby roster, an explicit game participant slot confirms that
-    # the player played that game. An absent mapping supplies no evidence.
-    games_by_slot = defaultdict(set)
+def apex_rounds(row):
     match = label(row.get('match2id'))
-    for game in row.get('match2games') or ():
+    for index, game in enumerate(row.get('match2games') or (), start=1):
         if not isinstance(game, dict) or game.get('walkover') or game.get('resulttype'):
             continue
-        game_id = game.get('match2gameid')
-        participants = game.get('participants')
-        if game_id is None or not isinstance(participants, dict):
+        opponents = game.get('opponents') or []
+        if sum(isinstance(side, dict) and re.fullmatch(r'[1-9][0-9]{0,2}', str(side.get('placement') or ''))
+               is not None and side.get('status') in ('S', '', None) for side in opponents) < 3:
             continue
-        if game.get('status') not in ('finished', 'completed') and not str(game.get('winner') or '').isdigit():
+        yield (match, str(game.get('match2gameid') or index)), game
+
+
+def apex_games_by_slot(rounds):
+    # A final lobby roster alone supplies no evidence about individual games.
+    games_by_slot = defaultdict(set)
+    for game_id, game in rounds:
+        participants = game.get('participants')
+        if not isinstance(participants, dict):
             continue
         for slot, evidence in participants.items():
             if re.fullmatch(r'[1-9][0-9]*_[1-9][0-9]*', slot) and isinstance(evidence, dict):
-                games_by_slot[slot].add((match, str(game_id)))
+                games_by_slot[slot].add(game_id)
     return games_by_slot
 
-
-def record_apex_lobby(row, tournament_page, tournament, now, players):
+def record_apex_lobby(row, tournament_page, tournament, now, players, event_rounds):
     match = label(row.get('match2id'))
     seen = day(row.get('date'))
     sides = apex_lobby_sides(row)
     if not match or not seen or seen >= now.date() or not sides:
         return None, False
-    games_by_slot = apex_games_by_slot(row)
+    rounds = list(apex_rounds(row))
+    event_rounds.update(game_id for game_id, _ in rounds)
+    games_by_slot = apex_games_by_slot(rounds)
     with_roster = False
     for side_id, side, place in sides:
         for player_index, entry in enumerate(side.get('match2players') or (), start=1):
@@ -560,9 +566,12 @@ def build_snapshot(api, now, cache=None):
 
     counted = set()
     series_with_rosters = set()
+    apex_event_rounds = defaultdict(set)
     for page, row in event_rows(api, 'match', tournaments, now.date(), cache):
         if api.game.slug == 'apex':
-            lobby, with_roster = record_apex_lobby(row, page, tournaments[page], now, players)
+            lobby, with_roster = record_apex_lobby(
+                row, page, tournaments[page], now, players, apex_event_rounds[page],
+            )
             if lobby:
                 counted.add(lobby)
                 if with_roster:
@@ -603,6 +612,7 @@ def build_snapshot(api, now, cache=None):
             'seriesWithRosters': len(series_with_rosters),
             'from': min(event.date for event in tournaments.values()).isoformat(),
             'to': max(event.date for event in tournaments.values()).isoformat(),
+            **({'games': len(set().union(*apex_event_rounds.values()))} if api.game.slug == 'apex' else {}),
         },
         'events': {page: {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier}
                    for page, event in sorted(tournaments.items())},
@@ -613,8 +623,13 @@ def build_snapshot(api, now, cache=None):
 def write_snapshot(path, snapshot):
     if path.exists():
         previous = json.loads(path.read_text(encoding='utf-8'))
-        for key in ('tournaments', 'tournamentsWithRosters', 'series', 'seriesWithRosters'):
-            if snapshot['coverage'][key] < previous['coverage'][key] * 0.9:
+        if previous['game'] != snapshot['game']:
+            raise FeedError('The output already contains a snapshot for a different game.')
+        coverage_metrics = ['tournaments', 'tournamentsWithRosters', 'series', 'seriesWithRosters']
+        if 'games' in previous['coverage']:
+            coverage_metrics.append('games')
+        for key in coverage_metrics:
+            if snapshot['coverage'].get(key, 0) < previous['coverage'][key] * 0.9:
                 raise FeedError(f'Coverage for {key} dropped by over 10 percent. Review before replacing the snapshot.')
         if len(snapshot['players']) < len(previous['players']) * 0.9:
             raise FeedError('Player coverage dropped by over 10 percent. Review before replacing the snapshot.')

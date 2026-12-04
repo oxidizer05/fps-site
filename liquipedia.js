@@ -167,6 +167,46 @@ const GAMES = {
       method: 'В выборку входят отдельные турниры Game Changers из Liquipedia. Квалификации и стадии учитываются, когда их страницы входят в выборку. Год определяем по дате окончания турнира. Серии и дату последнего матча считаем по завершённым матчам с указанными игроками. У игрока из состава может быть ноль подтверждённых серий. Варианты написания ника могут отображаться отдельными строками. Команда указана по последней записи за выбранные годы.',
     },
   },
+  apex: {
+    wiki: 'https://liquipedia.net/apexlegends/',
+    sourcePage: 'Celestial_Cup',
+    en: {
+      title: 'Apex Legends tournament scene · Liquipedia — FPS Girls',
+      heading: 'Apex Legends tournament scene',
+      intro: 'Players from selected women’s Apex Legends tournaments documented by Liquipedia.',
+      series: 'Lobbies',
+      lastPlayed: 'Last lobby',
+      sortRecent: 'Most recent lobby',
+      sortSeries: 'Most lobbies',
+      recordedLobbies: count => 'Confirmed lobbies: ' + count,
+      noRecordedLobbies: 'No confirmed lobbies in this period.',
+      recordedGames: count => 'Confirmed games: ' + count,
+      bestLobbyPlace: place => 'Best lobby placement: ' + place,
+      lobbyGames: count => 'Games recorded across these lobbies: ' + count + '.',
+      coverageSummary: (from, to, eventsWithRosters, events, lobbiesWithPlayers, lobbies) =>
+        from + ' to ' + to + '. Lineups are recorded for ' + eventsWithRosters + ' of ' + events +
+        ' tournament pages. Player appearances are recorded for ' + lobbiesWithPlayers + ' of ' + lobbies + ' lobbies.',
+      method: 'This selection covers Celestial Cup 2026, the Celes Women’s League Season 1 final and the Queen’s Cup Season 5 final. Tournament years use the end date. Lobbies count recorded player appearances. The player card shows game counts when individual appearances are recorded and lobby placements when available. The best result in the table is the team’s tournament finish. The last known team is based on the selected tournament years.',
+    },
+    ru: {
+      title: 'Турнирная сцена Apex Legends · Liquipedia — FPS Girls',
+      heading: 'Турнирная сцена Apex Legends',
+      intro: 'Участники выбранных женских турниров Apex Legends по данным Liquipedia.',
+      series: 'Лобби',
+      lastPlayed: 'Последнее лобби',
+      sortRecent: 'Последнее лобби',
+      sortSeries: 'Больше лобби',
+      recordedLobbies: count => 'Подтверждённые лобби: ' + count,
+      noRecordedLobbies: 'За этот период нет подтверждённых лобби.',
+      recordedGames: count => 'Подтверждённые игры: ' + count,
+      bestLobbyPlace: place => 'Лучшее место в лобби: ' + place,
+      lobbyGames: count => 'Зафиксировано игр внутри этих лобби: ' + count + '.',
+      coverageSummary: (from, to, eventsWithRosters, events, lobbiesWithPlayers, lobbies) =>
+        'С ' + from + ' по ' + to + '. Составы есть для ' + eventsWithRosters + ' из ' + events +
+        ' турнирных страниц. Игроки указаны для ' + lobbiesWithPlayers + ' из ' + lobbies + ' лобби.',
+      method: 'В выборку входят Celestial Cup 2026, финал первого сезона Celes Women’s League и финал пятого сезона Queen’s Cup. Год определяем по дате окончания турнира. Лобби считаем по записям об участии игрока. В карточке показываем количество игр с подтверждённым участием и лучшее место в лобби при наличии данных. Лучший результат в таблице показывает итоговое место команды на турнире. Команда указана по последней записи за выбранные годы.',
+    },
+  },
 };
 const requestedGame = new URLSearchParams(location.search).get('game');
 const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : null;
@@ -184,9 +224,13 @@ let snapshot;
 let loadError = false;
 let page = 1;
 
+function gameMessages() {
+  return { ...I18N[lang], ...gameConfig?.[lang] };
+}
+
 function setLanguage(language) {
   lang = Object.hasOwn(I18N, language) ? language : 'en';
-  const messages = { ...I18N[lang], ...gameConfig?.[lang] };
+  const messages = gameMessages();
   document.documentElement.lang = lang;
   document.title = messages.title;
   document.querySelector('meta[name="description"]').content = messages.intro;
@@ -301,6 +345,14 @@ function totalsByYear(years, events) {
         (!total.bestResult || compareBestResults(best, total.bestResult, events) < 0)) {
       total.bestResult = best;
     }
+    if (game === 'apex') {
+      if (Number.isInteger(year.games) && year.games > 0) total.games = (total.games || 0) + year.games;
+      const lobby = year.bestLobbyResult;
+      if (lobby?.page && placeBounds(lobby.place).length &&
+          (!total.bestLobbyResult || compareBestResults(lobby, total.bestLobbyResult, events) < 0)) {
+        total.bestLobbyResult = lobby;
+      }
+    }
     for (const event of year.recentTournaments || []) {
       if (event?.page) recent.set(event.page, event);
     }
@@ -360,7 +412,7 @@ function cell(row, column, value) {
   if (['team', 'bestResult', 'tournaments', 'series', 'lastPlayed'].includes(column)) {
     const label = document.createElement('span');
     label.className = 'mobile-label';
-    label.textContent = I18N[lang][column];
+    label.textContent = gameConfig[lang]?.[column] ?? I18N[lang][column];
     label.setAttribute('aria-hidden', 'true');
     element.append(label);
   }
@@ -412,23 +464,46 @@ function dialogTournament(result) {
   return item;
 }
 
+function apexPlayerRecord(stats, messages, number) {
+  const details = document.createDocumentFragment();
+  if (stats.series > 0) {
+    const summary = document.createElement('strong');
+    summary.textContent = messages.recordedLobbies(number.format(stats.series));
+    details.append(summary);
+  } else {
+    details.append(messages.noRecordedLobbies);
+  }
+  if (Number.isInteger(stats.games) && stats.games > 0) {
+    details.append(' · ', messages.recordedGames(number.format(stats.games)));
+  }
+  const lobby = stats.bestLobbyResult;
+  const place = formatPlace(lobby?.place);
+  if (place) {
+    const label = messages.bestLobbyPlace(place);
+    const href = wikiUrl(lobby.page);
+    details.append(' · ', href ? link(href, label, label) : label);
+  }
+  return details;
+}
+
+function playerRecord(stats, messages) {
+  const number = new Intl.NumberFormat(lang);
+  if (game === 'apex') return apexPlayerRecord(stats, messages, number);
+  const series = hasSeriesRecord(stats) ? stats.wins + stats.losses : 0;
+  if (!series) return messages.noSeriesRecord;
+  const percent = new Intl.NumberFormat(lang, { style: 'percent' });
+  const summary = document.createElement('strong');
+  summary.textContent = messages.seriesRecord(
+    number.format(stats.wins), number.format(stats.losses), percent.format(stats.wins / series),
+  );
+  return summary;
+}
+
 function showPlayer(player, stats) {
-  const messages = I18N[lang];
+  const messages = gameMessages();
   dom['player-dialog-title'].textContent = player.nickname;
   dom['player-dialog-period'].textContent = dom.year.value || messages.allYears;
-  const series = hasSeriesRecord(stats) ? stats.wins + stats.losses : 0;
-  const record = dom['player-dialog-record'];
-  if (series) {
-    const number = new Intl.NumberFormat(lang);
-    const percent = new Intl.NumberFormat(lang, { style: 'percent' });
-    const summary = document.createElement('strong');
-    summary.textContent = messages.seriesRecord(
-      number.format(stats.wins), number.format(stats.losses), percent.format(stats.wins / series),
-    );
-    record.replaceChildren(summary);
-  } else {
-    record.textContent = messages.noSeriesRecord;
-  }
+  dom['player-dialog-record'].replaceChildren(playerRecord(stats, messages));
 
   const events = (stats.recentTournaments || []).filter(tournament => tournament?.page).slice(0, 5);
   const history = dom['player-dialog-tournaments'];
@@ -492,12 +567,15 @@ function renderCoverage(number, messages) {
     number.format(coverage.tournamentsWithRosters), number.format(coverage.tournaments),
     number.format(coverage.seriesWithRosters), number.format(coverage.series),
   );
+  if (messages.lobbyGames && coverage.games > 0) {
+    dom.coverage.append(' ', messages.lobbyGames(number.format(coverage.games)));
+  }
   dom.updated.textContent = messages.updated(formatDate(updatedAt));
 }
 
 function render() {
   if (!gameConfig) return;
-  const messages = I18N[lang];
+  const messages = gameMessages();
   if (!snapshot) {
     dom['results-status'].textContent = loadError ? messages.error : messages.loading;
     return;
