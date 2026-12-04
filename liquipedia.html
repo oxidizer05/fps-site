@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d0d">
-  <meta name="description" content="Explore the women's Counter-Strike 2 tournament scene by player, team and year. Data from Liquipedia, presented by FPS Girls.">
-  <title>CS2 tournament scene · Liquipedia — FPS Girls</title>
+  <meta name="description" content="Explore tournament players, teams and series by game and year. Data from Liquipedia, presented by FPS Girls.">
+  <title>Tournament scene · Liquipedia — FPS Girls</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="liquipedia.css">
-  <script src="liquipedia.js" defer></script>
+  <link rel="stylesheet" href="liquipedia.css?v=game-menu">
+  <script src="liquipedia.js?v=game-menu" defer></script>
 </head>
 <body>
   <div class="page">
@@ -27,8 +27,8 @@
         </div>
       </div>
       <div class="intro">
-        <h1 data-i18n="heading">CS2 tournament scene</h1>
-        <p data-i18n="intro">Players from women's Counter-Strike 2 tournaments documented by Liquipedia.</p>
+        <h1 data-i18n="heading">Tournament scene</h1>
+        <p data-i18n="intro">Choose a game to explore its tournament statistics.</p>
       </div>
       <nav class="stats-nav" aria-labelledby="nav-label">
         <span id="nav-label" class="sr-only" data-i18n="nav">Player statistics</span>
@@ -38,12 +38,19 @@
     </header>
 
     <main class="content">
-      <nav class="game-nav" aria-labelledby="game-label">
+      <nav class="game-nav game-chooser" aria-labelledby="game-label">
         <span id="game-label" class="sr-only" data-i18n="games">Tournament games</span>
-        <a href="liquipedia.html" data-game="cs2" aria-current="page">CS2</a>
-        <a href="liquipedia.html?game=valorant" data-game="valorant">VALORANT</a>
+        <a href="liquipedia.html?game=cs2" data-game="cs2">
+          <span>CS2</span>
+          <small>Counter-Strike 2</small>
+        </a>
+        <a href="liquipedia.html?game=valorant" data-game="valorant">
+          <span>VALORANT</span>
+          <small>Game Changers</small>
+        </a>
       </nav>
-      <section aria-labelledby="results-label">
+      <noscript><p class="state">Enable JavaScript to view the table. Включите JavaScript, чтобы открыть таблицу.</p></noscript>
+      <section id="game-stats" aria-labelledby="results-label" hidden>
         <h2 id="results-label" class="sr-only" data-i18n="results">Tournament players</h2>
         <div class="filters" id="filters" hidden>
           <label>
@@ -68,7 +75,6 @@
         </div>
 
         <p class="results-status" id="results-status" role="status" tabindex="-1" data-i18n="loading">Loading tournament data…</p>
-        <noscript><p class="state">Enable JavaScript to view the table. Включите JavaScript, чтобы открыть таблицу.</p></noscript>
 
         <div class="data-meta">
           <p>
@@ -100,13 +106,13 @@
           <span id="pages"></span>
           <button id="next" type="button" data-i18n="next">Next</button>
         </nav>
-      </section>
 
-      <details class="coverage" id="coverage-details">
-        <summary data-i18n="coverage">Data coverage</summary>
-        <p id="coverage"></p>
-        <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
-      </details>
+        <details class="coverage" id="coverage-details">
+          <summary data-i18n="coverage">Data coverage</summary>
+          <p id="coverage"></p>
+          <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
+        </details>
+      </section>
     </main>
 
   </div>

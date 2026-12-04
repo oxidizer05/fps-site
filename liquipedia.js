@@ -2,10 +2,10 @@
 
 const I18N = {
   en: {
-    title: 'CS2 tournament scene · Liquipedia — FPS Girls',
+    title: 'Tournament scene · Liquipedia — FPS Girls',
     language: 'Language',
-    heading: 'CS2 tournament scene',
-    intro: "Players from women's Counter-Strike 2 tournaments documented by Liquipedia.",
+    heading: 'Tournament scene',
+    intro: 'Choose a game to explore its tournament statistics.',
     nav: 'Player statistics',
     games: 'Tournament games',
     faceit: 'FACEIT ranking',
@@ -48,10 +48,10 @@ const I18N = {
     eventLink: 'Source tournament',
   },
   ru: {
-    title: 'Турнирная сцена CS2 · Liquipedia — FPS Girls',
+    title: 'Турнирная сцена · Liquipedia — FPS Girls',
     language: 'Язык',
-    heading: 'Турнирная сцена CS2',
-    intro: 'Участники женских турниров Counter-Strike 2, задокументированных в Liquipedia.',
+    heading: 'Турнирная сцена',
+    intro: 'Выбери игру, чтобы посмотреть её турнирную статистику.',
     nav: 'Статистика игроков',
     games: 'Игры в турнирной статистике',
     faceit: 'Рейтинг FACEIT',
@@ -100,6 +100,16 @@ const GAMES = {
   cs2: {
     wiki: 'https://liquipedia.net/counterstrike/',
     sourcePage: 'Female_Tournaments',
+    en: {
+      title: 'CS2 tournament scene · Liquipedia — FPS Girls',
+      heading: 'CS2 tournament scene',
+      intro: "Players from women's Counter-Strike 2 tournaments documented by Liquipedia.",
+    },
+    ru: {
+      title: 'Турнирная сцена CS2 · Liquipedia — FPS Girls',
+      heading: 'Турнирная сцена CS2',
+      intro: 'Участники женских турниров Counter-Strike 2, задокументированных в Liquipedia.',
+    },
   },
   valorant: {
     wiki: 'https://liquipedia.net/valorant/',
@@ -119,10 +129,10 @@ const GAMES = {
   },
 };
 const requestedGame = new URLSearchParams(location.search).get('game');
-const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : 'cs2';
+const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : null;
 const gameConfig = GAMES[game];
 const dom = Object.fromEntries(
-  ['filters', 'search', 'year', 'sort', 'results-status', 'players', 'rows',
+  ['game-stats', 'filters', 'search', 'year', 'sort', 'results-status', 'players', 'rows',
     'pagination', 'previous', 'pages', 'next', 'coverage', 'updated', 'liquipedia-source']
     .map(id => [id, document.getElementById(id)]),
 );
@@ -134,10 +144,10 @@ let page = 1;
 
 function setLanguage(language) {
   lang = Object.hasOwn(I18N, language) ? language : 'en';
-  const messages = { ...I18N[lang], ...gameConfig[lang] };
+  const messages = { ...I18N[lang], ...gameConfig?.[lang] };
   document.documentElement.lang = lang;
   document.title = messages.title;
-  if (gameConfig[lang]) document.querySelector('meta[name="description"]').content = messages.intro;
+  document.querySelector('meta[name="description"]').content = messages.intro;
   document.querySelectorAll('[data-i18n]').forEach(element => {
     element.textContent = messages[element.dataset.i18n];
   });
@@ -268,6 +278,7 @@ function renderCoverage(number, messages) {
 }
 
 function render() {
+  if (!gameConfig) return;
   const messages = I18N[lang];
   if (!snapshot) {
     dom['results-status'].textContent = loadError ? messages.error : messages.loading;
@@ -368,7 +379,11 @@ document.querySelectorAll('.game-nav [data-game]').forEach(anchor => {
   if (anchor.dataset.game === game) anchor.setAttribute('aria-current', 'page');
   else anchor.removeAttribute('aria-current');
 });
-dom['liquipedia-source'].href = wikiUrl(gameConfig.sourcePage);
-
 setLanguage(initialLanguage());
-load();
+
+if (gameConfig) {
+  document.querySelector('.game-nav').classList.remove('game-chooser');
+  dom['liquipedia-source'].href = wikiUrl(gameConfig.sourcePage);
+  dom['game-stats'].hidden = false;
+  load();
+}

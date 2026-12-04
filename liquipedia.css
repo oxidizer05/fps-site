@@ -178,6 +178,33 @@ button:disabled { opacity: .45; cursor: default; }
 
 .game-nav a[aria-current="page"] { background: #211626; }
 
+.game-nav small { display: none; }
+
+.game-chooser {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.game-chooser a {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 108px;
+  gap: 5px;
+  padding: 14px clamp(12px, 3vw, 22px);
+  color: var(--text);
+  font-size: clamp(15px, 3vw, 23px);
+}
+
+.game-chooser small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(126px, .32fr) minmax(190px, .42fr);
