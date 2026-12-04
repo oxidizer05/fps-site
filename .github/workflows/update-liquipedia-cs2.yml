@@ -5,6 +5,7 @@ on:
   schedule:
     - cron: "35 1 * * 1"
     - cron: "35 4 * * 1"
+    - cron: "35 7 * * 1"
   workflow_dispatch:
     inputs:
       game:
@@ -14,9 +15,10 @@ on:
         options:
           - cs2
           - valorant
+          - apex
 
 env:
-  LIQUIPEDIA_GAME: ${{ inputs.game || (github.event.schedule == '35 4 * * 1' && 'valorant') || 'cs2' }}
+  LIQUIPEDIA_GAME: ${{ inputs.game || (github.event.schedule == '35 7 * * 1' && 'apex') || (github.event.schedule == '35 4 * * 1' && 'valorant') || 'cs2' }}
 
 permissions:
   contents: write

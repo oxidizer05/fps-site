@@ -60,8 +60,21 @@ GAMES = {
                 'Female_Tournaments', '[[game::cs2]] AND [[extradata_restriction_female::1]]'),
     'valorant': Game('valorant', 'valorant', 'val', 'VALORANT', date(2025, 1, 1),
                      'Game_Changers_Tournaments', '[[extradata_gamechangers::true]]'),
+    'apex': Game('apex', 'apexlegends', 'apexlegends', 'Apex Legends', date(2025, 1, 1),
+                 'Celestial_Cup', ''),
 }
 VCT_GAME_CHANGERS = re.compile(r'^VCT/20\d{2}/Game_Changers(?:_|/|$)')
+# Use verified women's events. The Celestial Cup name also covers open events.
+APEX_EVENT_PAGES = (
+    'Celestial_Cup/2026/Week_1',
+    'Celestial_Cup/2026/Week_2',
+    'Celestial_Cup/2026/Week_3',
+    'Celestial_Cup/2026/Week_4',
+    'Celestial_Cup/2026/Last_Chance_Qualifier',
+    'Celestial_Cup/2026/Finals',
+    'Celestial_Cup/Split_4/Sol_League/Finals',
+    "Queen's_Cup/Season_5/Finals",
+)
 
 
 class FeedError(Exception):
@@ -168,7 +181,7 @@ def tournament_pages(api, today):
             continue
         end = day(row.get('enddate')) or day(row.get('sortdate'))
         if title and end and game.first_day <= end < today:
-            event = Tournament(label(row.get('name')) or title.replace('_', ' '), end, tournament_tier(row))
+            event = Tournament(label(row.get('name')) or title.replace('_', ' '), end, tournament_tier(row, game))
             previous = tournaments.get(title)
             if previous is None or (event.date, event.tier is not None, event.name, event.tier or '') > (
                 previous.date, previous.tier is not None, previous.name, previous.tier or ''
@@ -179,10 +192,12 @@ def tournament_pages(api, today):
     return tournaments
 
 
-def tournament_tier(row):
+def tournament_tier(row, game):
     # Both game wikis map the same numeric identifiers to S–C tiers.
     # Qualifier and Weekly are separate event types, not tier values.
     value = str(row.get('liquipediatier', '')).strip()
+    if game.slug == 'apex' and value in ('5', 'D-Tier'):
+        return 'D-Tier'
     if value in ('1', '2', '3', '4'):
         return STANDARD_TIERS[int(value) - 1]
     return value if value in STANDARD_TIERS else None
@@ -191,6 +206,8 @@ def tournament_tier(row):
 def tournament_query(game, today):
     if game.slug == 'cs2':
         return game.tournament_query
+    if game.slug == 'apex':
+        return ' OR '.join(page_filter(page) for page in APEX_EVENT_PAGES)
 
     # A few official VCT pages are missing the Game Changers flag. Include the
     # canonical title ranges and validate the literal prefix on received rows.
@@ -205,6 +222,8 @@ def tournament_query(game, today):
 
 
 def in_tournament_scope(game, row, title):
+    if game.slug == 'apex':
+        return title in APEX_EVENT_PAGES
     details = row.get('extradata') or {}
     if game.slug == 'cs2':
         return details.get('restriction_female') == 1
@@ -221,7 +240,7 @@ def fetch_event_rows(api, endpoint, tournaments):
                 yield page, row
 
 
-def archive_row(endpoint, row):
+def archive_row(endpoint, row, game):
     if endpoint == 'placement':
         fields = ('date', 'opponentname', 'opponenttemplate', 'opponenttype',
                   'opponentplayers', 'placement', 'mode')
@@ -233,6 +252,8 @@ def archive_row(endpoint, row):
         return record
     fields = ('date', 'finished', 'walkover', 'resulttype', 'winner', 'match2id')
     record = {key: row.get(key) for key in fields}
+    if game.slug == 'apex':
+        return {**record, 'match2opponents': row.get('match2opponents'), 'match2games': row.get('match2games')}
     sides = match_sides(row)
     if sides:
         record['match2opponents'] = [
@@ -262,7 +283,7 @@ def event_rows(api, endpoint, tournaments, today, cache):
                     continue
         except (OSError, ValueError, KeyError, TypeError):
             pass
-        records = [(page, archive_row(endpoint, row))
+        records = [(page, archive_row(endpoint, row, api.game))
                    for page, row in fetch_event_rows(api, endpoint, pages)]
         if records:
             write_json(cache_file, {'fetchedAt': time.time(), 'rows': records})
@@ -305,6 +326,65 @@ def match_players(side):
             if player:
                 yield player
 
+
+def apex_lobby_sides(row):
+    opponents = row.get('match2opponents')
+    if (row.get('finished') != 1 or row.get('walkover') or row.get('resulttype')
+            or not isinstance(opponents, list)):
+        return []
+    # A battle royale lobby has more than two opponents. Keep explicit final
+    # placements and ignore forfeits, disqualifications and unnamed slots.
+    placed = []
+    for index, side in enumerate(opponents, start=1):
+        if not isinstance(side, dict) or not label(side.get('name')):
+            continue
+        rank = str(side.get('placement') or '')
+        if re.fullmatch(r'[1-9][0-9]{0,2}', rank) and side.get('status') in ('S', '', None):
+            placed.append((str(side.get('match2opponentid') or index), side, int(rank)))
+    return placed if len(placed) >= 3 else []
+
+
+def apex_games_by_slot(row):
+    # Unlike a lobby roster, an explicit game participant slot confirms that
+    # the player played that game. An absent mapping supplies no evidence.
+    games_by_slot = defaultdict(set)
+    match = label(row.get('match2id'))
+    for game in row.get('match2games') or ():
+        if not isinstance(game, dict) or game.get('walkover') or game.get('resulttype'):
+            continue
+        game_id = game.get('match2gameid')
+        participants = game.get('participants')
+        if game_id is None or not isinstance(participants, dict):
+            continue
+        if game.get('status') not in ('finished', 'completed') and not str(game.get('winner') or '').isdigit():
+            continue
+        for slot, evidence in participants.items():
+            if re.fullmatch(r'[1-9][0-9]*_[1-9][0-9]*', slot) and isinstance(evidence, dict):
+                games_by_slot[slot].add((match, str(game_id)))
+    return games_by_slot
+
+
+def record_apex_lobby(row, tournament_page, tournament, now, players):
+    match = label(row.get('match2id'))
+    seen = day(row.get('date'))
+    sides = apex_lobby_sides(row)
+    if not match or not seen or seen >= now.date() or not sides:
+        return None, False
+    games_by_slot = apex_games_by_slot(row)
+    with_roster = False
+    for side_id, side, place in sides:
+        for player_index, entry in enumerate(side.get('match2players') or (), start=1):
+            if not isinstance(entry, dict):
+                continue
+            player = player_fields(entry.get('name'), entry.get('displayname'), entry.get('flag'))
+            if not player:
+                continue
+            year = tournament.date.year
+            players.add(player, tournament_page, year, seen, side['name'], match, template=side.get('template'))
+            slot = f"{side_id}_{entry.get('match2playerid') or player_index}"
+            players.record_apex(player[0], year, tournament_page, seen, place, games_by_slot.get(slot, ()))
+            with_roster = True
+    return match, with_roster
 
 def placement_value(row):
     if label(row.get('mode')).casefold().startswith('award'):
@@ -373,6 +453,15 @@ class Players:
             if won is not None:
                 self.record_outcome(page, match, year, seen, won)
 
+    def record_apex(self, page, year, tournament, seen, place, games):
+        stats = self.records[page][year]
+        current = stats.get('best_lobby')
+        # Better place first, then the latest date and stable tournament path.
+        result = (place, -seen.toordinal(), tournament)
+        stats['best_lobby'] = min(current, result) if current else result
+        if games:
+            stats.setdefault('apex_games', set()).update(games)
+
     def record_outcome(self, page, match, year, seen, won):
         # An identical LPDB match can be listed by several tournament pages.
         # Prefer the season matching the match date; contradictory sides do
@@ -396,7 +485,7 @@ class Players:
         best = min((event for event in events if event['place']),
                    key=lambda event: best_result_key(event, tournaments), default=None)
         events.sort(key=lambda event: (-tournaments[event['page']].date.toordinal(), event['page']))
-        return {
+        result = {
             'team': record['latest'][3] or None,
             'tournaments': len(events),
             'series': len(record['series']),
@@ -408,6 +497,11 @@ class Players:
             'wins': wins,
             'losses': losses,
         }
+        if lobby := record.get('best_lobby'):
+            result['bestLobbyResult'] = {'place': str(lobby[0]), 'page': lobby[2]}
+        if games := record.get('apex_games'):
+            result['games'] = len(games)
+        return result
 
     def export(self, profiles, tournaments):
         output = []
@@ -467,6 +561,14 @@ def build_snapshot(api, now, cache=None):
     counted = set()
     series_with_rosters = set()
     for page, row in event_rows(api, 'match', tournaments, now.date(), cache):
+        if api.game.slug == 'apex':
+            lobby, with_roster = record_apex_lobby(row, page, tournaments[page], now, players)
+            if lobby:
+                counted.add(lobby)
+                if with_roster:
+                    covered.add(page)
+                    series_with_rosters.add(lobby)
+            continue
         sides = match_sides(row)
         match = label(row.get('match2id'))
         seen = day(row.get('date'))
@@ -483,7 +585,8 @@ def build_snapshot(api, now, cache=None):
                 series_with_rosters.add(match)
     if not players.records or not counted or not series_with_rosters:
         raise FeedError('LiquipediaDB returned no usable roster or completed-series data.')
-    print(f'Completed series: {len(counted)}; with player entries: {len(series_with_rosters)}', flush=True)
+    unit = 'lobbies' if api.game.slug == 'apex' else 'series'
+    print(f'Completed {unit}: {len(counted)}; with player entries: {len(series_with_rosters)}', flush=True)
     # The broader Game Changers roster needs the request budget for placements
     # and series. Its player rows already carry a verified source tournament.
     profiles = profile_rows(api, players) if api.game.slug == 'cs2' else {}
