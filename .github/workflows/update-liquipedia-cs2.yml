@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Update Liquipedia CS2 tournament scene
+
+on:
+  schedule:
+    - cron: "35 1 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-liquipedia-cs2
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check LiquipediaDB configuration
+        id: configuration
+        env:
+          LIQUIPEDIA_DB_API_KEY: ${{ secrets.LIQUIPEDIA_DB_API_KEY }}
+        run: |
+          if [ -z "$LIQUIPEDIA_DB_API_KEY" ]; then
+            echo "::warning::Add LIQUIPEDIA_DB_API_KEY to the repository Actions secrets to refresh the snapshot."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.configuration.outputs.ready == 'true'
+
+      - name: Restore archival tournament data
+        if: steps.configuration.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fpsgirls-liquipedia-cache
+          key: cs2-liquipedia-archive-v1-${{ github.run_id }}
+          restore-keys: cs2-liquipedia-archive-v1-
+
+      - name: Build the public snapshot
+        if: steps.configuration.outputs.ready == 'true'
+        env:
+          LIQUIPEDIA_DB_API_KEY: ${{ secrets.LIQUIPEDIA_DB_API_KEY }}
+        run: >-
+          python3 scripts/build-liquipedia-cs2.py liquipedia-cs2.json
+          --cache "$RUNNER_TEMP/fpsgirls-liquipedia-cache"
+
+      - name: Publish the snapshot
+        if: steps.configuration.outputs.ready == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- liquipedia-cs2.json; then
+            exit 0
+          fi
+          git add liquipedia-cs2.json
+          git commit -m "chore: refresh Liquipedia CS2 tournament data"
+          git pull --rebase origin main
+          git push origin HEAD:main

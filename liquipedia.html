@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="description" content="Explore the women's Counter-Strike 2 tournament scene by player, team and year. Data from Liquipedia, presented by FPS Girls.">
+  <title>CS2 tournament scene · Liquipedia — FPS Girls</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="liquipedia.css">
+  <script src="liquipedia.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="topbar">
+        <a class="home" href="index.html">
+          <img src="assets/logo.jpg" alt="" width="34" height="34">
+          <span>FPS Girls</span>
+        </a>
+        <div class="language" role="group" aria-labelledby="language-label">
+          <span id="language-label" class="sr-only" data-i18n="language">Language</span>
+          <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">RU</button>
+        </div>
+      </div>
+      <div class="intro">
+        <h1 data-i18n="heading">CS2 tournament scene</h1>
+        <p data-i18n="intro">Players from women's Counter-Strike 2 tournaments documented by Liquipedia.</p>
+      </div>
+      <nav class="stats-nav" aria-labelledby="nav-label">
+        <span id="nav-label" class="sr-only" data-i18n="nav">CS2 stats</span>
+        <a href="leaderboard.html" data-i18n="faceit">FACEIT ranking</a>
+        <a href="liquipedia.html" aria-current="page" data-i18n="liquipedia">Tournament scene · Liquipedia</a>
+      </nav>
+    </header>
+
+    <main class="content">
+      <section aria-labelledby="results-label">
+        <h2 id="results-label" class="sr-only" data-i18n="results">Tournament players</h2>
+        <div class="filters" id="filters" hidden>
+          <label>
+            <span data-i18n="search">Search by nickname</span>
+            <input id="search" type="search" enterkeyhint="search" autocomplete="off" data-placeholder="searchPlaceholder" placeholder="Enter a nickname">
+          </label>
+          <label>
+            <span data-i18n="year">Tournament year</span>
+            <select id="year">
+              <option value="" data-i18n="allYears">All years</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="sort">Sort by</span>
+            <select id="sort">
+              <option value="lastPlayed" data-i18n="sortRecent">Most recent match</option>
+              <option value="tournaments" data-i18n="sortTournaments">Most tournaments</option>
+              <option value="series" data-i18n="sortSeries">Most series</option>
+              <option value="nickname" data-i18n="sortNickname">Nickname A–Z</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="results-status" id="results-status" role="status" tabindex="-1" data-i18n="loading">Loading tournament data…</p>
+        <noscript><p class="state">Enable JavaScript to view the table. Включите JavaScript, чтобы открыть таблицу.</p></noscript>
+
+        <div class="data-meta">
+          <p>
+            <span data-i18n="source">Data from</span>
+            <a href="https://liquipedia.net/counterstrike/Female_Tournaments" data-i18n="contributors">Liquipedia and its contributors</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
+          </p>
+          <p id="updated"></p>
+        </div>
+
+        <table id="players" role="table" aria-labelledby="results-label" hidden>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" data-i18n="player">Player</th>
+              <th scope="col" role="columnheader" data-i18n="country">Country</th>
+              <th scope="col" role="columnheader" data-i18n="team">Last known team</th>
+              <th scope="col" role="columnheader" class="number" data-i18n="tournaments">Tournaments</th>
+              <th scope="col" role="columnheader" class="number" data-i18n="series">Series</th>
+              <th scope="col" role="columnheader" class="date" data-i18n="lastPlayed">Last match</th>
+            </tr>
+          </thead>
+          <tbody id="rows" role="rowgroup"></tbody>
+        </table>
+
+        <nav class="pagination" id="pagination" aria-labelledby="pagination-label" hidden>
+          <span id="pagination-label" class="sr-only" data-i18n="pagination">Pages of results</span>
+          <button id="previous" type="button" data-i18n="previous">Previous</button>
+          <span id="pages"></span>
+          <button id="next" type="button" data-i18n="next">Next</button>
+        </nav>
+      </section>
+
+      <details class="coverage" id="coverage-details">
+        <summary data-i18n="coverage">Data coverage</summary>
+        <p id="coverage"></p>
+        <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
+      </details>
+    </main>
+
+  </div>
+</body>
+</html>
