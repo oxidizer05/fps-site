@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d0d">
-  <meta name="description" content="Explore the women's CS2 and CS:GO tournament scene by player, team and year. Data from Liquipedia, presented by FPS Girls.">
-  <title>CS2 tournament scene · Liquipedia — FPS Girls</title>
+  <meta name="description" content="Explore tournament players, teams and results by game and year. Data from Liquipedia, presented by FPS Girls.">
+  <title>Tournament scene · Liquipedia — FPS Girls</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="liquipedia.css">
-  <script src="liquipedia.js" defer></script>
+  <link rel="stylesheet" href="liquipedia.css?v=csgo">
+  <script src="leaderboard-regions.js" defer></script>
+  <script src="liquipedia.js?v=csgo" defer></script>
 </head>
 <body>
   <div class="page">
@@ -27,24 +28,39 @@
         </div>
       </div>
       <div class="intro">
-        <h1 data-i18n="heading">CS2 tournament scene</h1>
-        <p data-i18n="intro">Players from women's CS2 tournaments documented by Liquipedia.</p>
+        <h1 data-i18n="heading">Tournament scene</h1>
+        <p data-i18n="intro">Choose a game to explore its tournament statistics.</p>
       </div>
       <nav class="stats-nav" aria-labelledby="nav-label">
-        <span id="nav-label" class="sr-only" data-i18n="nav">Counter-Strike stats</span>
+        <span id="nav-label" class="sr-only" data-i18n="nav">Player statistics</span>
         <a href="leaderboard.html" data-i18n="faceit">FACEIT ranking</a>
         <a href="liquipedia.html" aria-current="page" data-i18n="liquipedia">Tournament scene · Liquipedia</a>
       </nav>
     </header>
 
     <main class="content">
-      <section aria-labelledby="results-label">
+      <nav class="game-nav game-chooser" aria-labelledby="game-label">
+        <span id="game-label" class="sr-only" data-i18n="games">Tournament games</span>
+        <a href="liquipedia.html?game=cs2" data-game="cs2">
+          <span>CS2</span>
+          <small>CS2 / CS:GO</small>
+        </a>
+        <a href="liquipedia.html?game=valorant" data-game="valorant">
+          <span>VALORANT</span>
+          <small>Game Changers</small>
+        </a>
+        <a href="liquipedia.html?game=apex" data-game="apex">
+          <span>Apex Legends</span>
+        </a>
+      </nav>
+      <noscript><p class="state">Enable JavaScript to view the table. Включите JavaScript, чтобы открыть таблицу.</p></noscript>
+      <section id="game-stats" aria-labelledby="results-label" hidden>
         <h2 id="results-label" class="sr-only" data-i18n="results">Tournament players</h2>
-        <div class="game-switch" role="group" aria-labelledby="game-label">
-          <span id="game-label" class="sr-only" data-i18n="game">Game version</span>
-          <button type="button" data-game="cs2" aria-pressed="true" aria-controls="players">CS2</button>
-          <button type="button" data-game="csgo" aria-pressed="false" aria-controls="players">CS:GO</button>
-        </div>
+        <nav class="cs-versions" id="cs-versions" aria-labelledby="cs-versions-label" hidden>
+          <span id="cs-versions-label" class="sr-only" data-i18n="csVersions">Counter-Strike version</span>
+          <a href="liquipedia.html?game=cs2" data-cs-version="cs2">CS2</a>
+          <a href="liquipedia.html?game=csgo" data-cs-version="csgo">CS:GO</a>
+        </nav>
         <div class="filters" id="filters" hidden>
           <label>
             <span data-i18n="search">Search by nickname</span>
@@ -54,6 +70,31 @@
             <span data-i18n="year">Tournament year</span>
             <select id="year">
               <option value="" data-i18n="allYears">All years</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="region">Region</span>
+            <select id="region">
+              <option value="" data-i18n="allRegions">All regions</option>
+              <option value="na" data-i18n="northAmerica">North America</option>
+              <option value="latam" data-i18n="latinAmerica">Latin America</option>
+              <option value="eu" data-i18n="europe">Europe</option>
+              <option value="mena" data-i18n="mena">Middle East and North Africa</option>
+              <option value="asia" data-i18n="asia">Asia</option>
+              <option value="oceania" data-i18n="oceania">Oceania</option>
+              <option value="other" data-i18n="otherRegion">Other region</option>
+              <option value="unspecified" data-i18n="unknownRegion">Unknown region</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="team">Last known team</span>
+            <input id="team-search" type="search" autocomplete="off" data-placeholder="teamPlaceholder" placeholder="Enter a team name">
+          </label>
+          <label>
+            <span data-i18n="activity">Activity</span>
+            <select id="activity">
+              <option value="" data-i18n="anyDate">Any date</option>
+              <option value="recent" data-i18n="last90Days">Last 90 days</option>
             </select>
           </label>
           <label>
@@ -68,12 +109,11 @@
         </div>
 
         <p class="results-status" id="results-status" role="status" tabindex="-1" data-i18n="loading">Loading tournament data…</p>
-        <noscript><p class="state">Enable JavaScript to view the table. Включите JavaScript, чтобы открыть таблицу.</p></noscript>
 
         <div class="data-meta">
           <p>
             <span data-i18n="source">Data from</span>
-            <a href="https://liquipedia.net/counterstrike/Female_Tournaments" data-i18n="contributors">Liquipedia and its contributors</a>
+            <a id="liquipedia-source" href="https://liquipedia.net/counterstrike/Female_Tournaments" data-i18n="contributors">Liquipedia and its contributors</a>
             <span aria-hidden="true">·</span>
             <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
           </p>
@@ -86,6 +126,7 @@
               <th scope="col" role="columnheader" data-i18n="player">Player</th>
               <th scope="col" role="columnheader" data-i18n="country">Country</th>
               <th scope="col" role="columnheader" data-i18n="team">Last known team</th>
+              <th scope="col" role="columnheader" data-i18n="bestResult">Best result</th>
               <th scope="col" role="columnheader" class="number" data-i18n="tournaments">Tournaments</th>
               <th scope="col" role="columnheader" class="number" data-i18n="series">Series</th>
               <th scope="col" role="columnheader" class="date" data-i18n="lastPlayed">Last match</th>
@@ -100,13 +141,29 @@
           <span id="pages"></span>
           <button id="next" type="button" data-i18n="next">Next</button>
         </nav>
+
+        <details class="coverage" id="coverage-details">
+          <summary data-i18n="coverage">Data coverage</summary>
+          <p id="coverage"></p>
+          <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
+        </details>
       </section>
 
-      <details class="coverage" id="coverage-details">
-        <summary data-i18n="coverage">Data coverage</summary>
-        <p id="coverage"></p>
-        <p data-i18n="method">Tournament totals count Liquipedia pages marked as women’s events, including qualifiers and stages with their own pages. The tournament’s end date determines its year. Series and last-match dates use completed matches with recorded players. A player listed in a tournament roster can have zero confirmed series. Nickname variants can appear as separate records. The last known team is based on the selected tournament years.</p>
-      </details>
+      <dialog id="player-dialog" aria-labelledby="player-dialog-title">
+        <header class="player-dialog-header">
+          <div>
+            <h2 id="player-dialog-title"></h2>
+            <p id="player-dialog-period"></p>
+          </div>
+          <form method="dialog">
+            <button id="close-player-dialog" autofocus data-i18n="closePlayer">Close</button>
+          </form>
+        </header>
+        <p id="player-dialog-record" class="player-dialog-record"></p>
+        <h3 data-i18n="recentTournaments">Recent tournaments</h3>
+        <ul id="player-dialog-tournaments" class="player-events"></ul>
+        <p id="player-dialog-source" class="player-dialog-source" hidden></p>
+      </dialog>
     </main>
 
   </div>

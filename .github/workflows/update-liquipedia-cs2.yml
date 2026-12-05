@@ -1,10 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name: Update Liquipedia CS2 tournament scene
+name: Update Liquipedia tournament scene
 
 on:
   schedule:
     - cron: "35 1 * * 1"
-  workflow_dispatch: {}
+    - cron: "35 4 * * 1"
+    - cron: "35 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Tournament scene to refresh
+        type: choice
+        default: cs2
+        options:
+          - cs2
+          - valorant
+          - apex
+
+env:
+  LIQUIPEDIA_GAME: ${{ inputs.game || (github.event.schedule == '35 7 * * 1' && 'apex') || (github.event.schedule == '35 4 * * 1' && 'valorant') || 'cs2' }}
 
 permissions:
   contents: write
@@ -21,44 +35,40 @@ jobs:
 
     steps:
       - name: Check LiquipediaDB configuration
-        id: configuration
         env:
           LIQUIPEDIA_DB_API_KEY: ${{ secrets.LIQUIPEDIA_DB_API_KEY }}
         run: |
           if [ -z "$LIQUIPEDIA_DB_API_KEY" ]; then
-            echo "::warning::Add LIQUIPEDIA_DB_API_KEY to the repository Actions secrets to refresh the snapshot."
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Add LIQUIPEDIA_DB_API_KEY to the repository Actions secrets to refresh the snapshot."
+            exit 1
           fi
 
       - uses: actions/checkout@v4
-        if: steps.configuration.outputs.ready == 'true'
 
       - name: Restore archival tournament data
-        if: steps.configuration.outputs.ready == 'true'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/fpsgirls-liquipedia-cache
-          key: cs2-liquipedia-archive-v1-${{ github.run_id }}
-          restore-keys: cs2-liquipedia-archive-v1-
+          key: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v2-${{ github.run_id }}
+          restore-keys: ${{ env.LIQUIPEDIA_GAME }}-liquipedia-archive-v2-
 
       - name: Build the public snapshot
-        if: steps.configuration.outputs.ready == 'true'
         env:
           LIQUIPEDIA_DB_API_KEY: ${{ secrets.LIQUIPEDIA_DB_API_KEY }}
         run: >-
-          python3 scripts/build-liquipedia-cs2.py liquipedia-cs2.json
+          python3 scripts/build-liquipedia-cs2.py "liquipedia-${LIQUIPEDIA_GAME}.json"
+          --game "$LIQUIPEDIA_GAME"
           --cache "$RUNNER_TEMP/fpsgirls-liquipedia-cache"
 
       - name: Publish the snapshot
-        if: steps.configuration.outputs.ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- liquipedia-cs2.json; then
+          snapshot="liquipedia-${LIQUIPEDIA_GAME}.json"
+          git add -- "$snapshot"
+          if git diff --cached --quiet -- "$snapshot"; then
             exit 0
           fi
-          git add liquipedia-cs2.json
-          git commit -m "chore: refresh Liquipedia CS2 tournament data"
+          git commit -m "chore: refresh Liquipedia ${LIQUIPEDIA_GAME} tournament data"
           git pull --rebase origin main
           git push origin HEAD:main
