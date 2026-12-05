@@ -5,3 +5,7 @@ desktop.ini
 # служебные файлы macOS, которые Яндекс.Диск раскладывает рядом с обычными
 ._*
 .DS_Store
+
+# Local Liquipedia archive used to resume bounded API collection
+.liquipedia-cache/
+__pycache__/

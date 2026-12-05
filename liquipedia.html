@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d0d">
-  <meta name="description" content="Explore the women's Counter-Strike 2 tournament scene by player, team and year. Data from Liquipedia, presented by FPS Girls.">
+  <meta name="description" content="Explore the women's CS2 and CS:GO tournament scene by player, team and year. Data from Liquipedia, presented by FPS Girls.">
   <title>CS2 tournament scene · Liquipedia — FPS Girls</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -28,10 +28,10 @@
       </div>
       <div class="intro">
         <h1 data-i18n="heading">CS2 tournament scene</h1>
-        <p data-i18n="intro">Players from women's Counter-Strike 2 tournaments documented by Liquipedia.</p>
+        <p data-i18n="intro">Players from women's CS2 tournaments documented by Liquipedia.</p>
       </div>
       <nav class="stats-nav" aria-labelledby="nav-label">
-        <span id="nav-label" class="sr-only" data-i18n="nav">CS2 stats</span>
+        <span id="nav-label" class="sr-only" data-i18n="nav">Counter-Strike stats</span>
         <a href="leaderboard.html" data-i18n="faceit">FACEIT ranking</a>
         <a href="liquipedia.html" aria-current="page" data-i18n="liquipedia">Tournament scene · Liquipedia</a>
       </nav>
@@ -40,6 +40,11 @@
     <main class="content">
       <section aria-labelledby="results-label">
         <h2 id="results-label" class="sr-only" data-i18n="results">Tournament players</h2>
+        <div class="game-switch" role="group" aria-labelledby="game-label">
+          <span id="game-label" class="sr-only" data-i18n="game">Game version</span>
+          <button type="button" data-game="cs2" aria-pressed="true" aria-controls="players">CS2</button>
+          <button type="button" data-game="csgo" aria-pressed="false" aria-controls="players">CS:GO</button>
+        </div>
         <div class="filters" id="filters" hidden>
           <label>
             <span data-i18n="search">Search by nickname</span>

@@ -2,11 +2,12 @@
 
 const I18N = {
   en: {
-    title: 'CS2 tournament scene · Liquipedia — FPS Girls',
+    title: game => game + ' tournament scene · Liquipedia — FPS Girls',
     language: 'Language',
-    heading: 'CS2 tournament scene',
-    intro: "Players from women's Counter-Strike 2 tournaments documented by Liquipedia.",
-    nav: 'CS2 stats',
+    heading: game => game + ' tournament scene',
+    intro: game => "Players from women's " + game + " tournaments documented by Liquipedia.",
+    nav: 'Counter-Strike stats',
+    game: 'Game version',
     faceit: 'FACEIT ranking',
     liquipedia: 'Tournament scene · Liquipedia',
     results: 'Tournament players',
@@ -47,11 +48,12 @@ const I18N = {
     eventLink: 'Source tournament',
   },
   ru: {
-    title: 'Турнирная сцена CS2 · Liquipedia — FPS Girls',
+    title: game => 'Турнирная сцена ' + game + ' · Liquipedia — FPS Girls',
     language: 'Язык',
-    heading: 'Турнирная сцена CS2',
-    intro: 'Участники женских турниров Counter-Strike 2, задокументированных в Liquipedia.',
-    nav: 'Статистика CS2',
+    heading: game => 'Турнирная сцена ' + game,
+    intro: game => 'Участники женских турниров ' + game + ', задокументированных в Liquipedia.',
+    nav: 'Статистика Counter-Strike',
+    game: 'Версия игры',
     faceit: 'Рейтинг FACEIT',
     liquipedia: 'Турнирная сцена · Liquipedia',
     results: 'Участники турниров',
@@ -94,6 +96,11 @@ const I18N = {
 };
 
 const PAGE_SIZE = 24;
+const GAMES = { cs2: 'CS2', csgo: 'CS:GO' };
+const snapshots = new Map();
+const pendingLoads = new Map();
+const gameStates = Object.fromEntries(Object.keys(GAMES).map(game =>
+  [game, { search: '', year: '', sort: 'lastPlayed', page: 1 }]));
 const LIQUIPEDIA = 'https://liquipedia.net/counterstrike/';
 const dom = Object.fromEntries(
   ['filters', 'search', 'year', 'sort', 'results-status', 'players', 'rows',
@@ -102,17 +109,26 @@ const dom = Object.fromEntries(
 );
 
 let lang = 'en';
+let game = new URLSearchParams(location.search).get('game');
+if (!Object.hasOwn(GAMES, game)) game = 'cs2';
+let loadVersion = 0;
 let snapshot;
 let loadError = false;
 let page = 1;
 
 function setLanguage(language) {
   lang = Object.hasOwn(I18N, language) ? language : 'en';
+  updateLabels();
+  render();
+}
+
+function updateLabels() {
   const messages = I18N[lang];
   document.documentElement.lang = lang;
-  document.title = messages.title;
+  document.title = messages.title(GAMES[game]);
   document.querySelectorAll('[data-i18n]').forEach(element => {
-    element.textContent = messages[element.dataset.i18n];
+    const message = messages[element.dataset.i18n];
+    element.textContent = typeof message === 'function' ? message(GAMES[game]) : message;
   });
   document.querySelectorAll('[data-placeholder]').forEach(element => {
     element.placeholder = messages[element.dataset.placeholder];
@@ -120,7 +136,9 @@ function setLanguage(language) {
   document.querySelectorAll('[data-lang]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   });
-  render();
+  document.querySelectorAll('[data-game]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.game === game));
+  });
 }
 
 function initialLanguage() {
@@ -243,10 +261,17 @@ function renderCoverage(number, messages) {
 function render() {
   const messages = I18N[lang];
   if (!snapshot) {
+    dom.filters.hidden = true;
+    dom.players.hidden = true;
+    dom.pagination.hidden = true;
+    dom.rows.replaceChildren();
+    dom.coverage.textContent = '';
+    dom.updated.textContent = '';
     dom['results-status'].textContent = loadError ? messages.error : messages.loading;
     return;
   }
 
+  dom.filters.hidden = snapshot.players.length === 0;
   const number = new Intl.NumberFormat(lang);
   const countryNames = new Intl.DisplayNames(lang, { type: 'region' });
   const names = new Intl.Collator(lang, { sensitivity: 'base', numeric: true });
@@ -292,29 +317,80 @@ function changePage(offset) {
   dom['results-status'].focus();
 }
 
-async function load() {
-  try {
-    const response = await fetch('liquipedia-cs2.json');
+function saveGameState() {
+  if (!snapshot) return;
+  gameStates[game] = { search: dom.search.value, year: dom.year.value,
+    sort: dom.sort.value, page };
+}
+
+function showSnapshot(data) {
+  snapshot = data;
+  const state = gameStates[game];
+  const allYears = document.createElement('option');
+  allYears.value = '';
+  allYears.dataset.i18n = 'allYears';
+  allYears.textContent = I18N[lang].allYears;
+  dom.year.replaceChildren(allYears);
+  for (const year of data.years) {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = year;
+    dom.year.append(option);
+  }
+  dom.year.value = data.years.includes(state.year) ? state.year : '';
+  dom.search.value = state.search;
+  dom.sort.value = state.sort;
+  page = state.page;
+}
+
+function loadSnapshot(selectedGame) {
+  if (snapshots.has(selectedGame)) return Promise.resolve(snapshots.get(selectedGame));
+  if (pendingLoads.has(selectedGame)) return pendingLoads.get(selectedGame);
+  const request = (async () => {
+    const response = await fetch('liquipedia-' + selectedGame + '.json');
     if (!response.ok) throw new Error('Snapshot unavailable');
     const data = await response.json();
-    if (data.version !== 1 || data.game !== 'cs2' || !data.coverage || !Array.isArray(data.players)) {
+    if (data.version !== 1 || data.game !== selectedGame || !data.coverage || !Array.isArray(data.players)) {
       throw new Error('Unexpected snapshot format');
     }
-
     const years = new Set();
     const players = data.players.map(player => {
       Object.keys(player.years).forEach(year => years.add(year));
       return { ...player, searchName: normalize(player.nickname), total: totalsByYear(player.years) };
     });
-    for (const year of [...years].sort().reverse()) {
-      const option = document.createElement('option');
-      option.value = year;
-      option.textContent = year;
-      dom.year.append(option);
-    }
-    snapshot = { ...data, players };
-    dom.filters.hidden = players.length === 0;
+    const result = { ...data, players, years: [...years].sort().reverse() };
+    snapshots.set(selectedGame, result);
+    return result;
+  })().finally(() => pendingLoads.delete(selectedGame));
+  pendingLoads.set(selectedGame, request);
+  return request;
+}
+
+async function selectGame(selectedGame, updateUrl = true) {
+  if (!Object.hasOwn(GAMES, selectedGame)) return;
+  saveGameState();
+  game = selectedGame;
+  const version = ++loadVersion;
+  snapshot = undefined;
+  loadError = false;
+  updateLabels();
+  if (updateUrl) {
+    const url = new URL(location.href);
+    url.searchParams.set('game', game);
+    history.replaceState(null, '', url);
+  }
+  if (snapshots.has(game)) {
+    showSnapshot(snapshots.get(game));
+    render();
+    return;
+  }
+  render();
+  try {
+    const data = await loadSnapshot(selectedGame);
+    if (version !== loadVersion) return;
+    showSnapshot(data);
   } catch {
+    if (version !== loadVersion) return;
     loadError = true;
   }
   render();
@@ -337,5 +413,9 @@ document.querySelectorAll('[data-lang]').forEach(button => {
   });
 });
 
+document.querySelectorAll('[data-game]').forEach(button => {
+  button.addEventListener('click', () => selectGame(button.dataset.game));
+});
+
 setLanguage(initialLanguage());
-load();
+selectGame(game, false);

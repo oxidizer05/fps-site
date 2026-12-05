@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build the FPS Girls CS2 tournament table from the official LiquipediaDB API."""
+"""Build the FPS Girls Counter-Strike tournament tables from the official LiquipediaDB API."""
 
 import argparse
 from collections import defaultdict
@@ -20,12 +20,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = 'https://api.liquipedia.net/api/v3/'
 WIKI = 'counterstrike'
-GAME = 'cs2'
+GAMES = ('cs2', 'csgo')
 PAGE_SIZE = 500
 REQUEST_LIMIT = 45
 PAGE_QUERY_LIMIT = 4200
 ARCHIVE_CACHE_SECONDS = 90 * 24 * 3600
-TOURNAMENT_FILTER = '[[game::cs2]] AND [[extradata_restriction_female::1]]'
 SOURCE = {'name': 'Liquipedia and its contributors',
           'url': 'https://liquipedia.net/counterstrike/Female_Tournaments',
           'license': 'CC BY-SA 3.0',
@@ -127,29 +126,29 @@ def page_batches(titles):
         yield ' OR '.join(conditions)
 
 
-def tournament_pages(api, today):
+def tournament_pages(api, today, game='cs2'):
     tournaments = {}
-    for row in api.rows('tournament', TOURNAMENT_FILTER):
-        if row.get('game') != GAME or (row.get('extradata') or {}).get('restriction_female') != 1:
+    for row in api.rows('tournament', f'[[game::{game}]] AND [[extradata_restriction_female::1]]'):
+        if row.get('game') != game or (row.get('extradata') or {}).get('restriction_female') != 1:
             raise FeedError('The tournament response includes records outside the requested scope.')
         if row.get('namespace') != 0 or row.get('status') in EXCLUDED_STATUS:
             continue
         end = day(row.get('enddate')) or day(row.get('sortdate'))
         title = page_title(row.get('pagename'))
-        if title and end and date(2023, 9, 27) <= end < today:
+        if title and end and end < today and (game != 'cs2' or end >= date(2023, 9, 27)):
             tournaments[title] = max(tournaments.get(title, end), end)
     if not tournaments:
-        raise FeedError('LiquipediaDB returned no eligible CS2 tournaments.')
+        raise FeedError(f'LiquipediaDB returned no eligible {game} tournaments.')
     return tournaments
 
 
-def fetch_event_rows(api, endpoint, tournaments):
+def fetch_event_rows(api, endpoint, tournaments, game='cs2'):
     for conditions in page_batches(tournaments):
         for row in api.rows(endpoint, conditions):
             page = page_title(row.get('pagename'))
             if page not in tournaments:
                 raise FeedError(f'Unexpected tournament page in LiquipediaDB {endpoint}.')
-            if row.get('namespace') == 0 and row.get('game') in (GAME, ''):
+            if row.get('namespace') == 0 and row.get('game') in (game, ''):
                 yield page, row
 
 
@@ -175,13 +174,13 @@ def archive_row(endpoint, row):
     return record
 
 
-def event_rows(api, endpoint, tournaments, today, cache):
+def event_rows(api, endpoint, tournaments, today, cache, game='cs2'):
     groups = defaultdict(dict)
     for page, day in tournaments.items():
         groups[day.year][page] = day
     for year, pages in sorted(groups.items()):
         if cache is None or year >= today.year:
-            yield from fetch_event_rows(api, endpoint, pages)
+            yield from fetch_event_rows(api, endpoint, pages, game)
             continue
         fingerprint = hashlib.sha256('\n'.join(sorted(pages)).encode()).hexdigest()[:16]
         cache_file = cache / f'{endpoint}-{year}-{fingerprint}.json'
@@ -194,7 +193,7 @@ def event_rows(api, endpoint, tournaments, today, cache):
         except (OSError, ValueError, KeyError, TypeError):
             pass
         records = [(page, archive_row(endpoint, row))
-                   for page, row in fetch_event_rows(api, endpoint, pages)]
+                   for page, row in fetch_event_rows(api, endpoint, pages, game)]
         if records:
             write_json(cache_file, {'fetchedAt': time.time(), 'rows': records})
         yield from records
@@ -296,12 +295,15 @@ def profile_rows(api, players):
     return profiles
 
 
-def build_snapshot(api, now, cache=None):
-    tournaments = tournament_pages(api, now.date())
-    print(f'Eligible CS2 tournament pages: {len(tournaments)}', flush=True)
+def build_snapshot(api, now, cache=None, game='cs2'):
+    if game not in GAMES:
+        raise FeedError(f'Unsupported game: {game}')
+    cache = cache / game if cache is not None else None
+    tournaments = tournament_pages(api, now.date(), game)
+    print(f'Eligible {game} tournament pages: {len(tournaments)}', flush=True)
     players = Players()
     covered = set()
-    for page, row in event_rows(api, 'placement', tournaments, now.date(), cache):
+    for page, row in event_rows(api, 'placement', tournaments, now.date(), cache, game):
         end = tournaments[page]
         seen = min(day(row.get('date')) or end, end)
         for player in placement_players(row):
@@ -311,7 +313,7 @@ def build_snapshot(api, now, cache=None):
 
     counted = set()
     series_with_rosters = set()
-    for page, row in event_rows(api, 'match', tournaments, now.date(), cache):
+    for page, row in event_rows(api, 'match', tournaments, now.date(), cache, game):
         sides = match_sides(row)
         match = label(row.get('match2id'))
         seen = day(row.get('date'))
@@ -330,7 +332,7 @@ def build_snapshot(api, now, cache=None):
     print(f'Linked profiles: {len(profiles)}; API requests: {api.requests}', flush=True)
     return {
         'version': 1,
-        'game': GAME,
+        'game': game,
         'updatedAt': now.isoformat(timespec='seconds'),
         'source': SOURCE,
         'coverage': {
@@ -348,6 +350,8 @@ def build_snapshot(api, now, cache=None):
 def write_snapshot(path, snapshot):
     if path.exists():
         previous = json.loads(path.read_text(encoding='utf-8'))
+        if previous.get('game') != snapshot.get('game'):
+            raise FeedError('Refusing to overwrite a snapshot for a different game.')
         for key in ('tournaments', 'tournamentsWithRosters', 'series', 'seriesWithRosters'):
             if snapshot['coverage'][key] < previous['coverage'][key] * 0.9:
                 raise FeedError(f'Coverage for {key} dropped by over 10 percent. Review before replacing the snapshot.')
@@ -372,6 +376,7 @@ def write_json(path, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--game', choices=GAMES, default='cs2', help='Counter-Strike version (default: cs2).')
     parser.add_argument('output', type=Path)
     parser.add_argument('--cache', type=Path, help='Reuse cached archival rosters and matches.')
     args = parser.parse_args()
@@ -379,7 +384,7 @@ def main():
     if not token:
         parser.exit(1, 'Set LIQUIPEDIA_DB_API_KEY in the collector environment.\n')
     try:
-        snapshot = build_snapshot(Liquipedia(token), datetime.now(timezone.utc), args.cache)
+        snapshot = build_snapshot(Liquipedia(token), datetime.now(timezone.utc), args.cache, args.game)
         write_snapshot(args.output, snapshot)
     except FeedError as error:
         parser.exit(1, f'{error}\n')
