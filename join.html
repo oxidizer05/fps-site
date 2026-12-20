@@ -477,7 +477,7 @@ const CONTENT = {
         t: 'Join our Discord',
         d: 'Roles, team search, tournaments and verification all live there. You will land in the <span class="ch">#rules-server</span> channel.<br><b>From Russia</b> Discord opens only with a VPN, it is blocked there. Turn the VPN on before you press the button, otherwise the invite page will not load.',
         b: { label: 'Open Discord', href: LINKS.discord, ext: true },
-        note: 'In Discord, accept the rules, then click “Ранг R6” in <span class="ch">#start-here</span> to link Ubisoft.'
+        r6Note: 'In Discord, accept the rules, then click “Ранг R6” in <span class="ch">#start-here</span> to link Ubisoft.'
       },
       {
         t: 'Accept the rules and pick your game',
@@ -575,7 +575,7 @@ const CONTENT = {
         t: 'Вступи в наш Discord',
         d: 'Там роли, поиск команды, турниры и верификация. После входа ты попадёшь в канал <span class="ch">#rules-server</span>.<br><b>Из России</b> Discord открывается только через VPN, там он заблокирован. Включи VPN до того, как нажмёшь кнопку, иначе приглашение не откроется.',
         b: { label: 'Открыть Discord', href: LINKS.discord, ext: true },
-        note: 'В Discord прими правила, затем в <span class="ch">#start-here</span> нажми „Ранг R6“, чтобы привязать Ubisoft.'
+        r6Note: 'В Discord прими правила, затем в <span class="ch">#start-here</span> нажми «Ранг R6», чтобы привязать Ubisoft.'
       },
       {
         t: 'Прими правила и выбери игру',
@@ -665,6 +665,8 @@ const CONTENT = {
 
 let lang = 'en';
 let track = 'player';
+const joinParams = new URLSearchParams(location.search);
+const isR6 = joinParams.get('game')?.toLowerCase() === 'r6';
 
 const t = () => I18N[lang] || I18N.en;
 const c = () => CONTENT[lang] || CONTENT.en;
@@ -683,7 +685,7 @@ function renderSteps() {
       '<div class="step-body">' +
         '<div class="step-title">' + s.t + '</div>' +
         '<div class="step-text">' + s.d + '</div>' + btn +
-        (s.note ? '<p class="step-text step-note">' + s.note + '</p>' : '') +
+        (isR6 && s.r6Note ? '<p class="step-text step-note">' + s.r6Note + '</p>' : '') +
       '</div></li>';
   }).join('');
   document.getElementById('hint').innerHTML = c()[track === 'player' ? 'playerHint' : 'coachHint'];
@@ -725,7 +727,7 @@ document.querySelectorAll('.track').forEach(b => b.addEventListener('click', () 
 
 // Ветку можно открыть ссылкой: join.html#coach или ?track=coach — так на неё
 // можно вести с рейтинга и из постов.
-const wanted = (location.hash.replace('#', '') || new URLSearchParams(location.search).get('track') || 'player');
+const wanted = location.hash.slice(1) || joinParams.get('track') || 'player';
 setTrack(wanted, false);
 
 let saved = null;

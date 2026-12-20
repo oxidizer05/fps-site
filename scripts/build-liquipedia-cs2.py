@@ -6,9 +6,11 @@ import argparse
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 import gzip
 import hashlib
 import json
+from math import ceil
 import os
 from pathlib import Path
 import re
@@ -22,6 +24,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 API = 'https://api.liquipedia.net/api/v3/'
 PAGE_SIZE = 500
 REQUEST_LIMIT = 45
+RETRY_DELAYS = (15, 30, 60)
+RETRY_WAIT_LIMIT = 180  # Across all pages, within the 10-minute job.
 PAGE_QUERY_LIMIT = 4200
 ARCHIVE_CACHE_SECONDS = 90 * 24 * 3600
 ARCHIVE_CACHE_VERSION = 2
@@ -88,6 +92,22 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def retry_delay(header, fallback):
+    """Retry-After can be a delay in seconds or a UTC HTTP date."""
+    value = (header or '').strip()
+    if not value:
+        return fallback
+    try:
+        if re.fullmatch(r'[0-9]+', value):
+            return max(1, int(value))
+        when = parsedate_to_datetime(value)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        return max(1, ceil(when.timestamp() - time.time()))
+    except (ValueError, TypeError, OverflowError, OSError):
+        return fallback
+
+
 class Liquipedia:
     def __init__(self, api_key, game=GAMES['cs2']):
         self.game = game
@@ -99,28 +119,42 @@ class Liquipedia:
             'User-Agent': 'FPSGirlsTournamentScene/1.0 (https://fpsgirls.com)',
         }
         self.requests = 0
+        self.retry_wait = 0
 
-    def rows(self, endpoint, conditions):
-        seen = set()
-        for offset in range(0, REQUEST_LIMIT * PAGE_SIZE, PAGE_SIZE):
-            if self.requests >= REQUEST_LIMIT:
-                raise FeedError(f'Reached the per-run limit of {REQUEST_LIMIT} LiquipediaDB requests.')
-            if self.requests:
-                time.sleep(0.3)
+    def fetch_page(self, endpoint, url):
+        if self.requests >= REQUEST_LIMIT:
+            raise FeedError(f'Reached the per-run limit of {REQUEST_LIMIT} LiquipediaDB requests.')
+        if self.requests:
+            time.sleep(0.3)
+        for attempt in range(len(RETRY_DELAYS) + 1):
             self.requests += 1
-            params = urlencode({'wiki': self.game.wiki, 'conditions': conditions, 'limit': PAGE_SIZE,
-                                'offset': offset, 'order': 'objectname asc'})
-            url = API + endpoint + '?' + params
             try:
                 with self.http.open(Request(url, headers=self.headers), timeout=35) as response:
                     body = response.read()
                     if response.headers.get('Content-Encoding') == 'gzip':
                         body = gzip.decompress(body)
-                    payload = json.loads(body)
+                    return json.loads(body)
             except HTTPError as error:
-                raise FeedError(f'LiquipediaDB {endpoint} returned HTTP {error.code}.') from None
+                error.close()
+                message = f'LiquipediaDB {endpoint} returned HTTP {error.code}.'
+                if error.code != 429 or attempt == len(RETRY_DELAYS) or self.requests >= REQUEST_LIMIT:
+                    raise FeedError(message) from None
+                delay = retry_delay((error.headers or {}).get('Retry-After'), RETRY_DELAYS[attempt])
+                if self.retry_wait + delay > RETRY_WAIT_LIMIT:
+                    raise FeedError(f'{message} Retry-After exceeds the remaining wait budget.') from None
+                self.retry_wait += delay
+                print(f'{message} Retrying the same page in {delay}s ({attempt + 1}/{len(RETRY_DELAYS)}).',
+                      flush=True)
+                time.sleep(delay)
             except (URLError, TimeoutError, OSError, ValueError):
                 raise FeedError(f'Could not read the LiquipediaDB {endpoint} response.') from None
+
+    def rows(self, endpoint, conditions):
+        seen = set()
+        for offset in range(0, REQUEST_LIMIT * PAGE_SIZE, PAGE_SIZE):
+            params = urlencode({'wiki': self.game.wiki, 'conditions': conditions, 'limit': PAGE_SIZE,
+                                'offset': offset, 'order': 'objectname asc'})
+            payload = self.fetch_page(endpoint, API + endpoint + '?' + params)
             rows = payload.get('result') if isinstance(payload, dict) else None
             if not isinstance(rows, list) or len(rows) > PAGE_SIZE or payload.get('error'):
                 raise FeedError(f'Unexpected LiquipediaDB {endpoint} result.')
@@ -667,6 +701,9 @@ def main():
         snapshot = build_snapshot(Liquipedia(token, game), datetime.now(timezone.utc), cache)
         write_snapshot(args.output, snapshot)
     except FeedError as error:
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            detail = str(error).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            parser.exit(1, f'::error title=Liquipedia {game.title} refresh failed::{detail} Snapshot unchanged.\n')
         parser.exit(1, f'{error}\n')
     print(f'Wrote {len(snapshot["players"])} players to {args.output}', flush=True)
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import tempfile
 import sys
-from unittest.mock import patch
+from unittest.mock import call, patch
 import unittest
 
 SPEC = importlib.util.spec_from_file_location(
@@ -72,6 +72,94 @@ def build(api, cache=None, game='cs2'):
     with contextlib.redirect_stdout(io.StringIO()):
         api.game = collector.GAMES[game]
         return collector.build_snapshot(api, NOW, cache)
+
+
+def http_error(code=429, retry_after=None):
+    headers = {} if retry_after is None else {'Retry-After': retry_after}
+    return collector.HTTPError(collector.API, code, 'test', headers, io.BytesIO())
+
+
+def response_for(*records):
+    response = io.BytesIO(json.dumps({'result': list(records)}).encode())
+    response.headers = {}
+    return response
+
+
+class RateLimitTests(unittest.TestCase):
+    def setUp(self):
+        self.api = collector.Liquipedia('test-only')
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        self.open = stack.enter_context(patch.object(self.api.http, 'open'))
+        self.sleep = stack.enter_context(patch.object(collector.time, 'sleep'))
+        stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+
+    def test_retries_only_failed_page_and_counts_each_request(self):
+        first = {'objectname': 'first', 'wiki': 'counterstrike'}
+        second = {'objectname': 'second', 'wiki': 'counterstrike'}
+        self.open.side_effect = [response_for(first), http_error(retry_after='42'),
+                                 response_for(second), response_for()]
+        with patch.object(collector, 'PAGE_SIZE', 1):
+            self.assertEqual(list(self.api.rows('tournament', 'test')), [first, second])
+        self.assertEqual(self.api.requests, 4)
+        urls = [attempt.args[0].full_url for attempt in self.open.call_args_list]
+        self.assertIn('offset=1&', urls[1])
+        self.assertEqual(urls[1], urls[2])
+        self.assertIn(call(42), self.sleep.call_args_list)
+
+    def test_honours_http_date(self):
+        self.open.side_effect = [http_error(retry_after='Fri, 04 Dec 2026 00:01:00 GMT'), response_for()]
+        with patch.object(collector.time, 'time', return_value=NOW.timestamp()):
+            self.assertEqual(list(self.api.rows('player', 'test')), [])
+        self.sleep.assert_called_once_with(60)
+
+    def test_missing_or_invalid_header_uses_bounded_backoff(self):
+        self.open.side_effect = [http_error(), http_error(retry_after='bad'), http_error(), http_error()]
+        with self.assertRaisesRegex(collector.FeedError, 'HTTP 429'):
+            list(self.api.rows('match', 'test'))
+        self.assertEqual(self.sleep.call_args_list, [call(15), call(30), call(60)])
+        self.assertEqual(self.api.requests, 4)
+
+    def test_wait_budget_is_shared_across_pages(self):
+        self.open.side_effect = [http_error(retry_after='120'), response_for(), http_error(retry_after='120')]
+        list(self.api.rows('placement', 'test'))
+        with self.assertRaisesRegex(collector.FeedError, 'HTTP 429'):
+            list(self.api.rows('match', 'test'))
+        self.assertEqual(self.open.call_count, 3)
+        self.assertEqual(self.sleep.call_args_list.count(call(120)), 1)
+
+    def test_request_limit_prevents_extra_attempt(self):
+        self.api.requests = collector.REQUEST_LIMIT - 1
+        self.open.side_effect = http_error()
+        with self.assertRaisesRegex(collector.FeedError, 'HTTP 429'):
+            list(self.api.rows('match', 'test'))
+        self.assertEqual(self.api.requests, collector.REQUEST_LIMIT)
+        self.open.assert_called_once()
+        self.sleep.assert_called_once_with(0.3)
+
+    def test_non_rate_limit_error_is_not_retried(self):
+        self.open.side_effect = http_error(403)
+        with self.assertRaisesRegex(collector.FeedError, 'HTTP 403'):
+            list(self.api.rows('tournament', 'test'))
+        self.open.assert_called_once()
+        self.sleep.assert_not_called()
+
+    def test_failed_collection_preserves_snapshot_and_alerts_actions(self):
+        self.open.side_effect = http_error(retry_after='3600')
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'liquipedia-cs2.json'
+            output.write_bytes(b'previous snapshot')
+            with patch.object(sys, 'argv', ['collector', str(output)]), \
+                    patch.dict('os.environ', {'LIQUIPEDIA_DB_API_KEY': 'test-only', 'GITHUB_ACTIONS': 'true'}), \
+                    patch.object(collector, 'Liquipedia', return_value=self.api), \
+                    contextlib.redirect_stderr(io.StringIO()) as log, self.assertRaises(SystemExit) as error:
+                collector.main()
+            self.assertEqual(error.exception.code, 1)
+            self.assertEqual(output.read_bytes(), b'previous snapshot')
+            self.assertIn('::error title=Liquipedia CS2', log.getvalue())
+            self.assertIn('HTTP 429', log.getvalue())
+            self.assertNotIn('test-only', log.getvalue())
+            self.sleep.assert_not_called()
 
 
 class CollectorTests(unittest.TestCase):

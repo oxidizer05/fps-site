@@ -188,6 +188,10 @@ body::before {
 }
 .search::placeholder { color: var(--gray1); }
 .search:focus { border-color: var(--border-accent); }
+.result-count {
+  padding: 4px 20px; text-align: center;
+  font-size: 12px; font-weight: 600; color: #ccc;
+}
 
 .donation-guide {
   max-width: 700px; margin: 12px auto; padding: 0 20px;
@@ -482,6 +486,7 @@ tr.hidden { display: none; }
     </label>
     <input class="search" type="text" data-i18n-ph="search" placeholder="Поиск по нику…" id="search">
   </div>
+  <div class="result-count" id="result-count" role="status"></div>
 
   <details class="donation-guide" id="donations">
     <summary data-i18n="donateTitle">💜 Хочешь получать донаты?</summary>
@@ -559,7 +564,8 @@ const I18N = {
     regionUnspecified: 'Страна не указана', regionEmpty: 'В этом регионе пока нет участниц.',
     supportTitle: 'Поддержать игрока — ссылка, которую она добавила сама',
     colPlayer: 'Игрок', colElo: 'ELO', colLvl: 'Ур.', colWr: 'Винрейт', colKd: 'K/D', colMatches: 'Матчи', colStab: 'Стаб.', colAct: 'Актив.', colCau: 'Остор.', colGren: 'Гран.', colAwp: 'AWP', colHs: 'Хедш.',
-    players: 'игроков', updated: 'Обновлено', never: 'ещё не обновлялось',
+    count: (shown, total) => 'Показано ' + shown + ' из ' + total,
+    noMatch: 'Нет совпадений по нику', updated: 'Обновлено', never: 'ещё не обновлялось',
     sortLabel: 'Сортировка', sortStab: 'Стабильность', sortAct: 'Активность', sortCau: 'Осторожность', sortGren: 'Мастер гранат', sortAwp: 'Мастер AWP', sortHs: 'Хедшотер',
     joinTitle: 'Хочешь в этот рейтинг?',
     joinText: 'Путь короткий: Discord → верификация → хаб на FACEIT. Тренерам и капитанам — отдельная инструкция, как найти игроков.',
@@ -593,7 +599,8 @@ const I18N = {
     regionUnspecified: 'Country not set', regionEmpty: 'No players in this region yet.',
     supportTitle: 'Support this player — a link she added herself',
     colPlayer: 'Player', colElo: 'ELO', colLvl: 'Lvl', colWr: 'Win rate', colKd: 'K/D', colMatches: 'Matches', colStab: 'Stab.', colAct: 'Aggr.', colCau: 'Surv.', colGren: 'Nade', colAwp: 'AWP', colHs: 'HS',
-    players: 'players', updated: 'Updated', never: 'not updated yet',
+    count: (shown, total) => 'Showing ' + shown + ' of ' + total,
+    noMatch: 'No matching nickname', updated: 'Updated', never: 'not updated yet',
     sortLabel: 'Sort by', sortStab: 'Stability', sortAct: 'Aggression', sortCau: 'Survival', sortGren: 'Nade master', sortAwp: 'AWP master', sortHs: 'Headshot',
     joinTitle: 'Want to be in this ranking?',
     joinText: "It's a short path: Discord → verification → the FACEIT hub. Coaches and captains get their own guide on finding players.",
@@ -802,6 +809,7 @@ function render() {
   if (!raw.length) {
     const message = (data.games[game] || []).length ? t().regionEmpty : t().empty;
     content.innerHTML = '<div class="state">' + message + '</div>';
+    applySearch();
     return;
   }
   const rows = sortRows(raw);
@@ -888,10 +896,18 @@ function render() {
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
 
 function applySearch() {
+  if (!data) return;
   const q = (document.getElementById('search').value || '').trim().toLowerCase();
-  document.querySelectorAll('tbody tr').forEach(tr => {
-    tr.classList.toggle('hidden', q && !tr.dataset.nick.includes(q));
+  const rows = document.querySelectorAll('#content .board tbody tr');
+  let shown = 0;
+  rows.forEach(tr => {
+    const match = tr.dataset.nick.includes(q);
+    tr.classList.toggle('hidden', !match);
+    if (match) shown++;
   });
+  const count = t().count(shown, data.games[game]?.length || 0);
+  document.getElementById('result-count').textContent =
+    q && rows.length && !shown ? count + ' · ' + t().noMatch : count;
 }
 
 function renderUpdated() {
@@ -899,7 +915,7 @@ function renderUpdated() {
   if (!data || !data.updatedAt) { el.textContent = t().updated + ': ' + t().never; return; }
   const d = new Date(data.updatedAt);
   const stamp = d.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  el.textContent = t().updated + ': ' + stamp + ' · ' + (data.total || 0) + ' ' + t().players;
+  el.textContent = t().updated + ': ' + stamp;
 }
 
 function setLang(l) {
