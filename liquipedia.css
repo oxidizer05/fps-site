@@ -181,21 +181,20 @@ button:disabled { opacity: .45; cursor: default; }
 .game-nav small { display: none; }
 
 .game-chooser {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
   gap: 12px;
   margin-bottom: 0;
 }
 
 .game-chooser a {
+  flex: 1 1 168px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   min-height: 108px;
   gap: 5px;
-  padding: 14px clamp(12px, 3vw, 22px);
+  padding: 14px clamp(12px, 1.4vw, 18px);
   color: var(--text);
-  font-size: clamp(15px, 3vw, 23px);
+  font-size: clamp(15px, 2vw, 20px);
 }
 
 .game-chooser small {
@@ -364,6 +363,10 @@ tbody tr:hover, tbody tr:focus-within { background: #211626; }
 #player-dialog::backdrop { background: #080608c9; }
 
 .player-dialog-header {
+  position: sticky;
+  top: 0;
+  background: #161219;
+  box-shadow: 0 -24px #161219, 0 6px 8px #161219;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -408,6 +411,7 @@ tbody tr:hover, tbody tr:focus-within { background: #211626; }
 .player-events li:last-child { border: 0; }
 .player-events a { font-size: 13px; font-weight: 800; }
 .player-event-meta { display: block; margin-top: 2px; }
+.player-event-roster { display: block; margin-top: 3px; color: var(--text); }
 
 .player-dialog-source { margin-top: 9px; }
 
@@ -420,6 +424,8 @@ tbody tr:hover, tbody tr:focus-within { background: #211626; }
   .header, .content { padding-left: 16px; padding-right: 16px; }
   .intro { margin: 24px 0 16px; }
   .content { padding-top: 16px; }
+  .game-chooser a { flex-basis: 124px; }
+  .game-nav:not(.game-chooser) a { flex-grow: 1; justify-content: center; padding-inline: 9px; }
   .filters { grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); }
   .filters input { font-size: 16px; }
 

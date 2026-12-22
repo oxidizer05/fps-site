@@ -30,7 +30,7 @@ function env(query = '', stored = new Map()) {
     nodes[id].append(...values.map(value => Object.assign(new Element('option'), { value })));
     nodes[id].value = values[0];
   }
-  const games = ['cs2', 'valorant', 'apex'].map(game => Object.assign(new Element('a'), { dataset: { game } }));
+  const games = ['cs2', 'valorant', 'apex', 'r6', 'tarkov'].map(game => Object.assign(new Element('a'), { dataset: { game } }));
   const versions = ['cs2', 'csgo'].map(csVersion => Object.assign(new Element('a'), { dataset: { csVersion } }));
   const langs = ['en', 'ru'].map(lang => Object.assign(new Element('button'), { dataset: { lang } }));
   const heading = Object.assign(new Element('h1'), { dataset: { i18n: 'heading' } });
@@ -61,12 +61,12 @@ async function loaded(game, year, stored, extended = true) {
   return app;
 }
 
-// The game chooser stays a chooser, preserving the three existing games.
+// Opening the chooser must not download any game data.
 const chooser = env();
 assert.equal(chooser.requests.length, 0);
 assert.equal(chooser.nodes['game-stats'].hidden, true);
 assert.equal(chooser.nodes['cs-versions'].hidden, true);
-assert.deepEqual([...html.matchAll(/data-game="([^"]+)"/g)].map(m => m[1]), ['cs2', 'valorant', 'apex']);
+assert.deepEqual([...html.matchAll(/data-game="([^"]+)"/g)].map(m => m[1]), ['cs2', 'valorant', 'apex', 'r6', 'tarkov']);
 assert.match(html, /href="liquipedia\.html\?game=csgo" data-cs-version="csgo"/);
 
 // CS:GO selects the Counter-Strike parent and reads the separate historical feed.
@@ -133,6 +133,52 @@ assert.match(apex.nodes['player-dialog-record'].textContent, /Confirmed lobbies:
 assert.doesNotMatch(apex.nodes['player-dialog-record'].textContent, /win rate/);
 assert.equal(apex.nodes['player-dialog-source'].children[0].href, 'https://liquipedia.net/apexlegends/Player_0');
 
+for (const [game, wiki] of [['r6', 'rainbowsix'], ['tarkov', 'tarkovarena']]) {
+  assert.ok(html.includes(`href="liquipedia.html?game=${game}" data-game="${game}"`));
+  const app = env('?game=' + game);
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.requests[0].url, 'liquipedia-' + game + '.json');
+  const data = snapshot(game, '2025', true, 1);
+  const season = data.players[0].years['2025'];
+  season.recentTournaments = Array.from({ length: 6 }, (_, i) => {
+    const page = 'Cup/' + i;
+    data.events[page] = { name: page, date: '2025-09-0' + (6 - i), open: i === 0 };
+    return { page, place: '2', team: 'Team', seriesListed: i, substitute: !i, teamPrizeUsd: i ? 0 : 1234.5 };
+  });
+  data.players[0].years['2024'] = { ...season, recentTournaments: [{ page: 'Early', seriesListed: 1 }] };
+  data.events.Early = { name: 'Earlier', date: '2024-01-01' };
+  app.requests[0].resolve(data);
+  await tick();
+  const { nodes } = app;
+  assert.equal(nodes['cs-versions'].hidden, true);
+  assert.equal(app.games.find(item => item.dataset.game === game).attributes['aria-current'], 'page');
+  assert.equal(nodes['liquipedia-source'].href.startsWith('https://liquipedia.net/' + wiki + '/'), true);
+  assert.match(nodes.rows.children[0].children[5].textContent, /Series listings/);
+  const open = () => nodes.rows.children[0].children[0].children[0].events.click();
+  open();
+  const history = nodes['player-dialog-tournaments'];
+  assert.equal(history.children.length, 7);
+  assert.equal(history.children[0].children[0].href, 'https://liquipedia.net/' + wiki + '/Cup/0');
+  assert.match(history.children[0].textContent, /Listed as a substitute.*Tournament roster only.*Team prize \$1,234\.5/);
+  assert.doesNotMatch(history.children[1].textContent, /Team prize|substitute/);
+  assert.match(nodes['player-dialog-record'].textContent, /Team results.*does not confirm play/);
+  if (game === 'r6') {
+    assert.match(history.children[0].textContent, /Open event/);
+    assert.match(history.children[1].textContent, /Women’s event/);
+  } else {
+    assert.doesNotMatch(history.textContent, /Women’s event/);
+  }
+  nodes.year.value = '2025';
+  nodes.year.events.change();
+  app.langs[1].events.click();
+  open();
+  assert.equal(history.children.length, 6);
+  assert.match(nodes.coverage.textContent, /проверенных турнирных страниц/);
+  assert.match(history.children[0].textContent, /запасная.*Только в заявке.*Призовые команды/);
+  assert.match(nodes['player-dialog-record'].textContent, /Командные результаты.*не подтверждает/);
+  assert.match(nodes.rows.children[0].children[5].textContent, /Заявки на серии/);
+}
+
 // Wrong-game feeds are rejected while Counter-Strike navigation remains available.
 const mismatch = env('?game=csgo');
 mismatch.requests[0].resolve(snapshot('cs2', '2026'));
@@ -146,4 +192,4 @@ await tick();
 assert.match(failure.nodes['results-status'].textContent, /Could not load/);
 assert.equal(failure.nodes['cs-versions'].hidden, false);
 
-console.log('PASS: chooser, CS2/CS:GO navigation, separate filters/sort/page, archive missing fields, EN/RU, dialogs, VALORANT/Apex regression, wrong feed and network errors.');
+console.log('PASS: chooser, CS2/CS:GO navigation, filters/sort/page, archives, EN/RU, dialogs, R6/Tarkov rosters and prizes, VALORANT/Apex, feed errors.');

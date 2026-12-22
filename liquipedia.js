@@ -8,6 +8,8 @@ const I18N = {
     intro: 'Choose a game to explore its tournament statistics.',
     nav: 'Player statistics',
     games: 'Tournament games',
+    r6Selection: 'Women’s and open events',
+    tarkovSelection: 'Mixed rosters',
     csVersions: 'Counter-Strike version',
     faceit: 'FACEIT ranking',
     liquipedia: 'Tournament scene · Liquipedia',
@@ -75,6 +77,8 @@ const I18N = {
     intro: 'Выбери игру, чтобы посмотреть её турнирную статистику.',
     nav: 'Статистика игроков',
     games: 'Игры в турнирной статистике',
+    r6Selection: 'Женские и общие турниры',
+    tarkovSelection: 'Смешанные составы',
     csVersions: 'Версия Counter-Strike',
     faceit: 'Рейтинг FACEIT',
     liquipedia: 'Турнирная сцена · Liquipedia',
@@ -138,6 +142,57 @@ const I18N = {
 };
 
 const PAGE_SIZE = 24;
+const ROSTER_LABELS = {
+  en: {
+    series: 'Series listings',
+    country: 'Country / region',
+    teamPlaceholder: 'Team name',
+    lastPlayed: 'Latest series',
+    sortSeries: 'Most listings',
+    sortRecent: 'Latest series',
+    activity: 'Series listings',
+    bestResult: 'Best team finish',
+    recentTournaments: 'Tournament history',
+    tournamentOnly: 'Tournament roster only',
+    substitute: 'Listed as a substitute',
+    listed: count => 'Series listings ' + count,
+    teamPrize: prize => 'Team prize ' + prize,
+    openEvent: 'Open event',
+    womensEvent: 'Women’s event',
+    noSeriesRecord: 'No team results with a series roster in this period.',
+    seriesRecord: (wins, losses, percent) => 'Team results in listed series · ' + wins + ' wins · ' +
+      losses + ' losses · ' + percent + ' win rate.',
+    rosterNote: 'Series rosters can include substitutes. A listing does not confirm play.',
+    coverageSummary: (from, to, pages, total, listed, series) =>
+      from + ' to ' + to + '. Players in this selection appear on ' + pages + ' of ' + total +
+      ' tournament pages and in ' + listed + ' of ' + series + ' completed series reviewed.',
+  },
+  ru: {
+    series: 'Заявки на серии',
+    country: 'Страна / регион',
+    teamPlaceholder: 'Название',
+    last90Days: '90 дней',
+    lastPlayed: 'Последняя серия',
+    sortSeries: 'Больше заявок',
+    sortRecent: 'По дате серии',
+    activity: 'Заявки на серии',
+    bestResult: 'Лучшее место команды',
+    recentTournaments: 'История турниров',
+    tournamentOnly: 'Только в заявке на турнир',
+    substitute: 'Указана как запасная',
+    listed: count => 'Заявок на серии ' + count,
+    teamPrize: prize => 'Призовые команды ' + prize,
+    openEvent: 'Общий турнир',
+    womensEvent: 'Женский турнир',
+    noSeriesRecord: 'За этот период нет результатов команды с указанием состава на серию.',
+    seriesRecord: (wins, losses, percent) => 'Командные результаты по заявкам · побед ' + wins +
+      ' · поражений ' + losses + ' · ' + percent + ' побед.',
+    rosterNote: 'В заявке могут быть запасные. Запись в составе не подтверждает выход на игру.',
+    coverageSummary: (from, to, pages, total, listed, series) =>
+      'С ' + from + ' по ' + to + '. Участницы выборки указаны на ' + pages + ' из ' + total +
+      ' проверенных турнирных страниц и в заявках на ' + listed + ' из ' + series + ' завершённых серий.',
+  },
+};
 const GAMES = {
   cs2: {
     wiki: 'https://liquipedia.net/counterstrike/',
@@ -185,6 +240,44 @@ const GAMES = {
       heading: 'Турнирная сцена VALORANT',
       intro: 'Участники турниров Game Changers по данным Liquipedia.',
       method: 'В выборку входят отдельные турниры Game Changers из Liquipedia. Квалификации и стадии учитываются, когда их страницы входят в выборку. Год определяем по дате окончания турнира. Серии и дату последнего матча считаем по завершённым матчам с указанными игроками. У игрока из состава может быть ноль подтверждённых серий. Варианты написания ника могут отображаться отдельными строками. Команда указана по последней записи за выбранные годы.',
+    },
+  },
+  r6: {
+    wiki: 'https://liquipedia.net/rainbowsix/',
+    sourcePage: 'Circuito_Feminino',
+    rosterHistory: true,
+    en: {
+      ...ROSTER_LABELS.en,
+      title: 'Rainbow Six Siege tournament scene · Liquipedia — FPS Girls',
+      heading: 'Rainbow Six Siege',
+      intro: 'Women’s tournament rosters and selected players in open events. Series listings include substitutes.',
+      method: 'We track Circuito Feminino, XP Women’s League, CCS Women’s League and Rally Point. Open events include only individually verified players on selected pages. Each tournament, qualifier or stage page counts in the year it ended. Series totals and dates use completed series with a roster listing. Aliases and ambiguous names can appear as separate rows. Placements and prize money belong to the team.',
+    },
+    ru: {
+      ...ROSTER_LABELS.ru,
+      title: 'Турнирная сцена Rainbow Six Siege · Liquipedia — FPS Girls',
+      heading: 'Rainbow Six Siege',
+      intro: 'Составы женских турниров и выступления отдельных участниц на общих турнирах. В заявки на серии могут входить запасные.',
+      method: 'Учитываем Circuito Feminino, XP Women’s League, CCS Women’s League и Rally Point. На общих турнирах отслеживаем выбранные страницы и проверенных участниц. Каждую страницу турнира, квалификации или этапа относим к году завершения. Даты и число серий берём из заявок на завершённые серии. Варианты ника и спорные совпадения могут идти отдельными строками. Места и призовые относятся к команде.',
+    },
+  },
+  tarkov: {
+    wiki: 'https://liquipedia.net/tarkovarena/',
+    sourcePage: 'Portal:Tournaments',
+    rosterHistory: true,
+    en: {
+      ...ROSTER_LABELS.en,
+      title: 'Tarkov Arena tournament scene · Liquipedia — FPS Girls',
+      heading: 'Tarkov Arena',
+      intro: 'Selected women in mixed rosters at Escape from Tarkov: Arena events. Series listings include substitutes.',
+      method: 'FPS Girls verifies player IDs manually and checks them against completed team tournaments on Liquipedia each week. The list is partial. Each tournament page counts in the year the event ended. Series totals and dates use completed series with a roster listing. Placements and prize money belong to the team.',
+    },
+    ru: {
+      ...ROSTER_LABELS.ru,
+      title: 'Турнирная сцена Tarkov Arena · Liquipedia — FPS Girls',
+      heading: 'Tarkov Arena',
+      intro: 'Участницы смешанных составов на турнирах Escape from Tarkov: Arena. В заявки на серии могут входить запасные.',
+      method: 'FPS Girls вручную проверяет список участниц и каждую неделю сверяет их идентификаторы с составами завершённых командных турниров Liquipedia. Список пока неполный. Турниры считаем по страницам за год завершения. Даты и число серий берём из заявок на завершённые серии. Места и призовые относятся к команде.',
     },
   },
   apex: {
@@ -296,7 +389,10 @@ function regionLookup() {
   }
   return country => {
     const name = typeof country === 'string' ? country.trim() : '';
-    return leaderboardRegion(codes.get(normalize(name)) || name);
+    const code = codes.get(normalize(name));
+    const region = name === 'Europe' ? 'eu' : name === 'North America' ? 'na' : leaderboardRegion(code || name);
+    const localize = gameConfig.rosterHistory && code && !['England', 'Wales', 'Scotland'].includes(name);
+    return { region, displayCountry: localize ? code : country };
   };
 }
 
@@ -391,9 +487,8 @@ function totalsByYear(years, events) {
       lastSeen = year.lastSeen;
     }
   }
-  total.recentTournaments = [...recent.values()]
-    .sort((a, b) => compareEventRecency(a, b, events))
-    .slice(0, 5);
+  total.recentTournaments = [...recent.values()].sort((a, b) => compareEventRecency(a, b, events));
+  if (!gameConfig.rosterHistory) total.recentTournaments = total.recentTournaments.slice(0, 5);
   return total;
 }
 
@@ -406,6 +501,8 @@ function formatDate(value) {
 
 function countryName(country, countryNames) {
   if (!country) return '—';
+  if (country === 'Europe') return I18N[lang].europe;
+  if (country === 'North America') return I18N[lang].northAmerica;
   return /^[A-Z]{2}$/i.test(country)
     ? countryNames.of(country.toUpperCase()) || country
     : country;
@@ -482,6 +579,23 @@ function dialogTournament(result) {
     details.textContent = info.join(' · ');
     item.append(details);
   }
+  if (gameConfig.rosterHistory) {
+    const messages = gameMessages();
+    const facts = [];
+    if (game === 'r6') facts.push(event.open ? messages.openEvent : messages.womensEvent);
+    if (result.substitute) facts.push(messages.substitute);
+    facts.push(result.seriesListed > 0 ? messages.listed(result.seriesListed) : messages.tournamentOnly);
+    if (Number.isFinite(result.teamPrizeUsd) && result.teamPrizeUsd > 0) {
+      const dollars = new Intl.NumberFormat(lang, {
+        style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
+      });
+      facts.push(messages.teamPrize(dollars.format(result.teamPrizeUsd)));
+    }
+    const evidence = document.createElement('span');
+    evidence.className = 'player-event-roster';
+    evidence.textContent = facts.join(' · ');
+    item.append(evidence);
+  }
   return item;
 }
 
@@ -525,8 +639,9 @@ function showPlayer(player, stats) {
   dom['player-dialog-title'].textContent = player.nickname;
   dom['player-dialog-period'].textContent = dom.year.value || messages.allYears;
   dom['player-dialog-record'].replaceChildren(playerRecord(stats, messages));
+  if (messages.rosterNote) dom['player-dialog-record'].append(' ', messages.rosterNote);
 
-  const events = (stats.recentTournaments || []).filter(tournament => tournament?.page).slice(0, 5);
+  const events = (stats.recentTournaments || []).filter(tournament => tournament?.page);
   const history = dom['player-dialog-tournaments'];
   if (events.length) {
     history.replaceChildren(...events.map(dialogTournament));
@@ -572,7 +687,7 @@ function createRow(player, stats, countryNames, number) {
   }
   if (!team.hasChildNodes()) team.append('—');
   cell(row, 'player', name);
-  cell(row, 'country', countryName(player.country, countryNames));
+  cell(row, 'country', countryName(player.displayCountry, countryNames));
   cell(row, 'team', team);
   cell(row, 'bestResult', bestResultLink(stats.bestResult));
   cell(row, 'tournaments', number.format(stats.tournaments));
@@ -703,7 +818,9 @@ async function load() {
     dom.region.disabled = !regionOf;
     const players = data.players.map(player => {
       Object.keys(player.years).forEach(year => years.add(year));
-      return { ...player, region: regionOf?.(player.country) || 'unspecified', searchName: normalize(player.nickname),
+      const area = regionOf?.(player.country);
+      const displayCountry = area?.displayCountry || player.country;
+      return { ...player, displayCountry, region: area?.region || 'unspecified', searchName: normalize(player.nickname),
         total: totalsByYear(player.years, events) };
     });
     for (const year of [...years].sort().reverse()) {

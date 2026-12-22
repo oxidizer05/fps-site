@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Offline regression checks for the Counter-Strike Liquipedia collector."""
+"""Offline regression checks for the Liquipedia collector."""
 
 import contextlib
 import copy
@@ -58,6 +58,8 @@ class FakeAPI:
         self.requests += 1
         self.calls.append((endpoint, conditions))
         pages = re.findall(r'\[\[pagename::([^\]]+)\]\]', conditions)
+        if endpoint == 'tournament' and 'pagename::>' in conditions:
+            pages = []  # Return the full fixture to test the collector's scope checks.
         return iter(copy.deepcopy([row for row in self.data[endpoint]
                                    if not pages or row['pagename'] in pages]))
 
@@ -334,6 +336,111 @@ class CollectorTests(unittest.TestCase):
         for page in collector.APEX_EVENT_PAGES:
             self.assertTrue(collector.in_tournament_scope(apex, {}, page))
         self.assertFalse(collector.in_tournament_scope(apex, tournament(), 'Celestial_Cup/Open_Event'))
+
+
+class RosterHistoryTests(unittest.TestCase):
+    def test_r6_includes_selected_circuits_and_only_reviewed_open_entries(self):
+        circuit = 'Circuito_Feminino/2025/Stage_3'
+        showmatch = 'Circuito_Feminino/2018/Geek_and_Game_Rio_Festival/Showmatch'
+        open_page = 'DreamHack/2018/Montreal'
+        event = tournament(circuit, 'siegex', '2025-11-02', liquipediatier='5')
+        cancelled = dict(tournament('Circuito_Feminino/2022/Stage_3/Open_Qualifier', ''), status='cancelled')
+        first = placement('RosterOnly', circuit, 'siege', '2025-11-02')
+        first.update(placement='1', prizemoney=1500, individualprizemoney=300)
+        first['opponentplayers']['p1role1'] = 'substitute'
+        others = placement('Other', open_page, 'siege')
+        others['opponentplayers']['p1dn'] = 'Goddess'
+        api = FakeAPI([event, cancelled, tournament(showmatch, 'siege'), tournament(open_page, 'siege')],
+                      [first, others, placement('Goddess', open_page, 'siege')],
+                      [match('Roster', 'w', circuit, 'siegex', '2025-11-02'),
+                       match('Goddess', 'g', open_page, 'siege'), match('Other', 'o', open_page, 'siege'),
+                       match('WrongGame', 'm', circuit, 'mobile')])
+        result = build(api, game='r6')
+        self.assertIn('[[pagename::DreamHack/2018/Montreal]]', api.calls[0][1])
+        self.assertIn('[[pagename::>Circuito_Feminino]]', api.calls[0][1])
+        self.assertEqual(set(result['events']), {circuit, open_page})
+        self.assertTrue(result['events'][open_page]['open'])
+        self.assertFalse(result['events'][circuit]['open'])
+        self.assertEqual(result['events'][circuit]['tier'], 'D-Tier')
+        players = {p['nickname']: p for p in result['players']}
+        self.assertEqual(set(players), {'RosterOnly', 'Goddess', 'Roster'})
+        season = players['RosterOnly']['years']['2025']
+        self.assertIsNone(season['lastPlayed'])
+        self.assertEqual((season['series'], season['wins'], season['losses']), (0, 0, 0))
+        self.assertEqual(season['recentTournaments'], [
+            {'page': circuit, 'team': 'First Team', 'place': '1', 'seriesListed': 0,
+             'teamPrizeUsd': 1500, 'substitute': True}])
+        self.assertEqual(result['coverage']['seriesWithRosters'], 2)
+
+    def test_r6_unreviewed_subpages_and_mobile_are_excluded(self):
+        for page in ("XP_Women's_League/Season_8/Finals", 'Rally_Point/Rally_Cup/3',
+                     "Cyberathlete_Championship_Series/Women's_League/2019/Europe"):
+            self.assertTrue(collector.r6_womens_event(page))
+        for page in ('Circuito_Feminino/2024/Mixed', 'Rally_Point/Showmatch', 'Rally_Point/Finals/Open'):
+            self.assertFalse(collector.include_player(collector.GAMES['r6'], page, 'Unknown'))
+        with self.assertRaises(collector.FeedError):
+            build(FakeAPI([tournament('Circuito_Feminino/2025', 'mobile')]), game='r6')
+
+    def test_opposing_r6_rosters_and_unrelated_circuits_keep_their_own_results(self):
+        page = 'Circuito_Feminino/2025'
+        other = "XP_Women's_League/Season_8"
+        d = '2025-04-01'
+        events = [tournament(name, 'siege', d) for name in (page, other)]
+        first = dict(placement('Shared', page, 'siege', d), placement='1', prizemoney=900)
+        second = dict(copy.deepcopy(first), opponentname='Opponents', placement='2', prizemoney=400)
+        first['opponentplayers']['p2'] = 'Alias'
+        first['opponentplayers']['p2flag'] = 'Brazil'
+        third = placement('Alias', other, 'siege', d)
+        third['opponentplayers']['p1flag'] = 'Australia'
+        entry = match('Shared', 'series', page, 'siege', d)
+        entry['match2opponents'][1]['match2players'] = [{'name': 'Shared'}]
+        result = build(FakeAPI(events, [first, second, third], [entry]), game='r6')
+        self.assertEqual(result['coverage']['seriesWithRosters'], 1)
+        shared = [p['years']['2025'] for p in result['players'] if p['nickname'] == 'Shared']
+        self.assertCountEqual([(s['team'], s['wins'], s['losses'], s['recentTournaments'][0]['teamPrizeUsd'])
+                               for s in shared], [('First Team', 1, 0, 900), ('Opponents', 0, 1, 400)])
+        self.assertCountEqual([p['country'] for p in result['players'] if p['nickname'] == 'Alias'],
+                              ['Australia', 'Brazil'])
+
+    def test_tarkov_uses_exact_ids_in_both_feeds_and_preserves_full_history(self):
+        game = collector.GAMES['tarkov'].api_game
+        dates = [f'2025-03-0{i}' for i in range(1, 8)]
+        events = [tournament('Event/' + d, game, d) for d in dates]
+        teams = [placement('Endra', 'Event/' + d, game, d) for d in dates[:-1]]
+        for team in teams:
+            team['opponentplayers'].update(p2='Teammate', p3='Other', p3dn='Endra', c1='Gingy')
+        teams[0]['opponenttype'] = 'duo'
+        teams.append(placement('Endra_clone', 'Event/' + dates[-1], game, dates[-1]))
+        entry = match('Endra', 'one', 'Event/' + dates[1], game, dates[1])
+        entry['match2opponents'][1]['match2players'] = [{'name': 'Unknown', 'displayname': 'Endra'}]
+        unknown = match('Teammate', 'two', 'Event/' + dates[-1], game, dates[-1])
+        api = FakeAPI(events, teams, [entry, entry, unknown])
+        result = build(api, game='tarkov')
+        self.assertEqual(api.calls[0], ('tournament', '[[game::Escape from Tarkov: Arena]]'))
+        self.assertEqual([p['nickname'] for p in result['players']], ['Endra'])
+        self.assertEqual(result['coverage']['tournaments'], 7)
+        self.assertEqual(result['coverage']['tournamentsWithRosters'], 6)
+        self.assertEqual(len(result['events']), 6)
+        self.assertEqual(result['coverage']['seriesWithRosters'], 1)
+        year = result['players'][0]['years']['2025']
+        self.assertEqual((year['series'], year['wins'], year['losses']), (1, 1, 0))
+        self.assertEqual(len(year['recentTournaments']), 6)
+        self.assertEqual(year['recentTournaments'][-2]['seriesListed'], 1)
+        self.assertNotIn('substitute', year['recentTournaments'][0])
+
+    def test_conflicting_team_prizes_or_other_team_never_credit_player(self):
+        game = collector.GAMES['tarkov'].api_game
+        d = '2025-01-01'
+        team = dict(placement('Endra', 'Cup', game, d), placement='2', prizemoney=200)
+        entry = match('Endra', 'match', 'Cup', game, d)
+        for rows in ([team, dict(team, prizemoney=300)], [dict(team, opponentname='Other')],
+                     [dict(team, prizemoney=-1)], [dict(team, mode='award_individual')]):
+            api = FakeAPI([tournament('Cup', game, d)], rows, [entry])
+            result = build(api, game='tarkov')
+            self.assertNotIn('teamPrizeUsd', result['players'][0]['years']['2025']['recentTournaments'][0])
+        with self.assertRaises(collector.FeedError):
+            build(FakeAPI([tournament('Cup', game, d)], [team],
+                          [match('Unverified', 'other', 'Cup', game, d)]), game='tarkov')
 
 
 if __name__ == '__main__':

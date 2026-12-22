@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 import gzip
 import hashlib
 import json
-from math import ceil
+from math import ceil, isfinite
 import os
 from pathlib import Path
 import re
@@ -68,7 +68,58 @@ GAMES = {
                      'Game_Changers_Tournaments', '[[extradata_gamechangers::true]]'),
     'apex': Game('apex', 'apexlegends', 'apexlegends', 'Apex Legends', date(2025, 1, 1),
                  'Celestial_Cup', ''),
+    'r6': Game('r6', 'rainbowsix', 'siege', 'Rainbow Six Siege', date(2018, 1, 1),
+               'Circuito_Feminino', ''),
+    'tarkov': Game('tarkov', 'tarkovarena', 'Escape from Tarkov: Arena', 'Tarkov Arena',
+                   date(2023, 12, 1), 'Portal:Tournaments', '[[game::Escape from Tarkov: Arena]]'),
 }
+ROSTER_GAMES = {'r6', 'tarkov'}
+# Discover new editions within reviewed circuits. Never admit the entire
+# prefix (e.g. Circuito Feminino also has a men's Showmatch subpage).
+R6_CIRCUITS = {
+    'Circuito_Feminino': r'20\d\d(?:/(?:Stage_\d+|Geek_and_Game_Rio_Festival|Game_XP|Greenk|Brava_Cup))?'
+                         r'(?:/(?:Open_Qualifier|Qualifier|Girls_On_Six))?',
+    "XP_Women's_League": r'Season_\d+(?:/Finals)?',
+    "Cyberathlete_Championship_Series/Women's_League": r'20\d\d/(?:North_America|Europe)(?:/Qualifier_\d+)?',
+    'Rally_Point': r'(?:Rally_Cup/\d+|Finals)',
+}
+# Open events require a reviewed Liquipedia identifier. Evidence and
+# instructions for extending these lists are in LIQUIPEDIA.md.
+R6_OPEN = {
+    'Challenger_League/Season_7/North_America': {'Goddess'},
+    'Pro_League/Season_8/North_America': {'Goddess'},
+    'DreamHack/2018/Montreal': {'Goddess'},
+    'Pro_League/Season_9/Asia_Pacific/Australia_and_New_Zealand': {'Loona'},
+    'Pro_League/Season_10/Asia_Pacific/Australia_and_New_Zealand': {'Loona'},
+    'North_American_League/2022/Stage_1': {'Marmalade'},
+    'North_American_League/2022/Stage_2': {'Marmalade'},
+    'North_America_League/Challenger_Series/2026/North_America/Open_Qualifier_3': {'Marmalade'},
+    'PlayVS_College_League/2026/Spring/Premier': {'Marmalade'},
+    'NECC/2026/Nationals': {'Marmalade'},
+}
+TARKOV_PLAYERS = {
+    'BailiBytes', 'BlitzerGirl', 'BlueberryGabi', 'Endra', 'Gingy', 'Jvuggy',
+    'KatGunn', 'MzDunk', 'NotoriousPDX', 'Prepy', 'SchmoopNugget', 'TayZ',
+}
+
+
+def r6_womens_event(title):
+    return any(re.fullmatch(re.escape(prefix) + '/' + pattern, title)
+               for prefix, pattern in R6_CIRCUITS.items())
+
+
+def include_player(game, page, player_id):
+    if game.slug == 'tarkov':
+        return player_id in TARKOV_PLAYERS
+    if game.slug == 'r6':
+        return player_id in R6_OPEN.get(page, ()) or r6_womens_event(page)
+    return True
+
+
+def matches_game(game, value):
+    return value == game.api_game or (game.slug == 'r6' and value == 'siegex')
+
+
 VCT_GAME_CHANGERS = re.compile(r'^VCT/20\d{2}/Game_Changers(?:_|/|$)')
 # Use verified women's events. The Celestial Cup name also covers open events.
 APEX_EVENT_PAGES = (
@@ -211,10 +262,13 @@ def tournament_pages(api, today):
     tournaments = {}
     for row in api.rows('tournament', tournament_query(game, today)):
         title = page_title(row.get('pagename'))
-        if row.get('game') != game.api_game or not in_tournament_scope(game, row, title):
-            raise FeedError('The tournament response includes records outside the requested scope.')
         if row.get('namespace') != 0 or row.get('status') in EXCLUDED_STATUS:
             continue
+        in_scope = in_tournament_scope(game, row, title)
+        if game.slug == 'r6' and not in_scope:
+            continue
+        if not matches_game(game, row.get('game')) or not in_scope:
+            raise FeedError('The tournament response includes records outside the requested scope.')
         end = day(row.get('enddate')) or day(row.get('sortdate'))
         if title and end and game.first_day <= end < today:
             event = Tournament(label(row.get('name')) or title.replace('_', ' '), end, tournament_tier(row, game))
@@ -232,7 +286,7 @@ def tournament_tier(row, game):
     # Both game wikis map the same numeric identifiers to S–C tiers.
     # Qualifier and Weekly are separate event types, not tier values.
     value = str(row.get('liquipediatier', '')).strip()
-    if game.slug == 'apex' and value in ('5', 'D-Tier'):
+    if game.slug in ('apex', 'tarkov', 'r6') and value in ('5', 'D-Tier'):
         return 'D-Tier'
     if value in ('1', '2', '3', '4'):
         return STANDARD_TIERS[int(value) - 1]
@@ -240,8 +294,11 @@ def tournament_tier(row, game):
 
 
 def tournament_query(game, today):
-    if game.slug in ('cs2', 'csgo'):
+    if game.slug in ('cs2', 'csgo', 'tarkov'):
         return game.tournament_query
+    if game.slug == 'r6':
+        ranges = [f'([[pagename::>{prefix}]] AND [[pagename::<{prefix}z]])' for prefix in R6_CIRCUITS]
+        return ' OR '.join(ranges + [page_filter(page) for page in R6_OPEN])
     if game.slug == 'apex':
         return ' OR '.join(page_filter(page) for page in APEX_EVENT_PAGES)
 
@@ -258,6 +315,10 @@ def tournament_query(game, today):
 
 
 def in_tournament_scope(game, row, title):
+    if game.slug == 'tarkov':
+        return bool(title)
+    if game.slug == 'r6':
+        return title in R6_OPEN or r6_womens_event(title)
     if game.slug == 'apex':
         return title in APEX_EVENT_PAGES
     details = row.get('extradata') or {}
@@ -272,7 +333,7 @@ def fetch_event_rows(api, endpoint, tournaments):
             page = page_title(row.get('pagename'))
             if page not in tournaments:
                 raise FeedError(f'Unexpected tournament page in LiquipediaDB {endpoint}.')
-            if row.get('namespace') == 0 and row.get('game') in (api.game.api_game, ''):
+            if row.get('namespace') == 0 and (matches_game(api.game, row.get('game')) or row.get('game') == ''):
                 yield page, row
 
 
@@ -302,6 +363,11 @@ def archive_row(endpoint, row, game):
 
 
 def event_rows(api, endpoint, tournaments, today, cache):
+    # These wikis fit in a few requests across all seasons. Fetch them
+    # together so roster corrections also reach old editions each week.
+    if api.game.slug in ROSTER_GAMES:
+        yield from fetch_event_rows(api, endpoint, tournaments)
+        return
     groups = defaultdict(dict)
     for page, event in tournaments.items():
         groups[event.date.year][page] = event
@@ -334,15 +400,30 @@ def player_fields(page, nickname, country):
     return None
 
 
-def placement_players(row):
+def placement_players(row, *, include_duos=False):
     roster = row.get('opponentplayers')
-    if row.get('opponenttype') != 'team' or not isinstance(roster, dict):
+    types = ('team', 'duo') if include_duos else ('team',)
+    if row.get('opponenttype') not in types or not isinstance(roster, dict):
         return
     for slot, name in roster.items():
         if PLAYER_SLOT.fullmatch(slot):
             player = player_fields(name, roster.get(slot + 'dn'), roster.get(slot + 'flag'))
             if player:
                 yield player
+
+
+def team_prize(row):
+    amount = row.get('prizemoney')
+    if type(amount) in (int, float) and isfinite(amount) and amount > 0:
+        return round(amount, 2) or None
+    return None
+
+
+def listed_substitute(row, player):
+    roster = row['opponentplayers']
+    return any(page_title(name) == player and PLAYER_SLOT.fullmatch(slot) and
+               label(roster.get(slot + 'role1')).casefold() in {'sub', 'substitute', 'reserve', 'stand-in'}
+               for slot, name in roster.items())
 
 
 def match_sides(row):
@@ -451,6 +532,32 @@ def same_team(first, second):
     return bool(first[1]) and first[1] == second[1]
 
 
+def r6_scope(page):
+    if page.startswith('Cyberathlete_Championship_Series/'):
+        return 'CCS-Europe' if '/Europe' in page else 'CCS-NA'
+    return page.split('/')[0]
+
+
+def r6_name_conflicts(placements):
+    """Some unlinked names occur on opposing teams or in unrelated circuits."""
+    teams = defaultdict(set)
+    flags = defaultdict(set)
+    circuits = defaultdict(set)
+    for page, row in placements:
+        template, name = team_key(row.get('opponentname'), row.get('opponenttemplate'))
+        for player_id, _, flag in placement_players(row):
+            if page in R6_OPEN and player_id not in R6_OPEN[page]:
+                continue
+            if template or name:
+                teams[page, player_id].add(template or name)
+            if flag:
+                flags[player_id].add(flag)
+                circuits[player_id].add(r6_scope(page))
+    split_teams = {key for key, names in teams.items() if len(names) > 1}
+    split_circuits = {key for key, values in flags.items() if len(values) > 1 and len(circuits[key]) > 1}
+    return split_teams, split_circuits
+
+
 def confirmed_opponents(sides):
     first, second = (team_key(side.get('name'), side.get('template')) for side in sides)
     # Compare the structured team templates if both are supplied; otherwise
@@ -469,22 +576,34 @@ def best_result_key(result, tournaments):
 
 
 class Players:
-    def __init__(self):
+    def __init__(self, roster_history=False, conflicts=None):
+        self.roster_history = roster_history
+        self.split_teams, self.split_circuits = conflicts or (set(), set())
         self.records = defaultdict(dict)
         self.outcomes = defaultdict(dict)
 
-    def add(self, player, tournament, year, seen, team, match=None, *, template=None, place=None, won=None):
+    def add(self, player, tournament, year, seen, team, match=None, *, template=None, place=None, won=None,
+            prize=None, substitute=False):
         page, nickname, country = player
+        identity = team_key(team, template)
+        if (tournament, page) in self.split_teams:
+            page = (page, tournament, identity[0] or identity[1])
+        elif page in self.split_circuits:
+            page = (page, r6_scope(tournament))
         seasons = self.records[page]
         record = seasons.setdefault(year, {'tournaments': {}, 'series': set(), 'latest': None,
                                             'last_played': None, 'country': None})
         team = label(team)
         recent = (seen, bool(match), tournament, team, nickname)
-        identity = team_key(team, template)
         entry = record['tournaments'].setdefault(tournament, {'latest': (recent, identity), 'placements': set()})
         entry['latest'] = max(entry['latest'], (recent, identity))
         if place and any(identity):
-            entry['placements'].add((identity, place))
+            entry['placements'].add((identity, place, prize))
+        if self.roster_history:
+            if substitute:
+                entry.setdefault('substitutes', set()).add(identity)
+            if match:
+                entry.setdefault('listings', set()).add(match)
         if record['latest'] is None or recent > record['latest']:
             record['latest'] = recent
         if country and (record['country'] is None or recent >= record['country'][0]):
@@ -521,9 +640,18 @@ class Players:
         events = []
         for page, entry in record['tournaments'].items():
             latest, team = entry['latest']
-            places = {place for identity, place in entry['placements'] if same_team(team, identity)}
-            events.append({'page': page, 'team': latest[3] or None,
-                           'place': next(iter(places)) if len(places) == 1 else None})
+            results = [(place, prize) for identity, place, prize in entry['placements'] if same_team(team, identity)]
+            places = {place for place, _ in results}
+            event = {'page': page, 'team': latest[3] or None,
+                     'place': next(iter(places)) if len(places) == 1 else None}
+            if self.roster_history:
+                event['seriesListed'] = len(entry.get('listings', ()))
+                if any(same_team(team, identity) for identity in entry.get('substitutes', ())):
+                    event['substitute'] = True
+                prizes = {prize for _, prize in results if prize}
+                if event['place'] and len(prizes) == 1:
+                    event['teamPrizeUsd'] = next(iter(prizes))
+            events.append(event)
         best = min((event for event in events if event['place']),
                    key=lambda event: best_result_key(event, tournaments), default=None)
         events.sort(key=lambda event: (-tournaments[event['page']].date.toordinal(), event['page']))
@@ -535,7 +663,7 @@ class Players:
             'lastSeen': record['latest'][0].isoformat(),
             'sourcePage': record['latest'][2],
             'bestResult': {'page': best['page'], 'place': best['place']} if best else None,
-            'recentTournaments': events[:MAX_RECENT_TOURNAMENTS],
+            'recentTournaments': events if self.roster_history else events[:MAX_RECENT_TOURNAMENTS],
             'wins': wins,
             'losses': losses,
         }
@@ -588,15 +716,25 @@ def profile_rows(api, players):
 def build_snapshot(api, now, cache=None):
     tournaments = tournament_pages(api, now.date())
     print(f'Eligible {api.game.title} tournament pages: {len(tournaments)}', flush=True)
-    players = Players()
+    roster_history = api.game.slug in ROSTER_GAMES
+    placements = event_rows(api, 'placement', tournaments, now.date(), cache)
+    conflicts = None
+    if api.game.slug == 'r6':
+        placements = list(placements)
+        conflicts = r6_name_conflicts(placements)
+    players = Players(roster_history, conflicts)
     covered = set()
-    for page, row in event_rows(api, 'placement', tournaments, now.date(), cache):
+    for page, row in placements:
         end = tournaments[page].date
         seen = min(day(row.get('date')) or end, end)
         place = placement_value(row)
-        for player in placement_players(row):
+        for player in placement_players(row, include_duos=api.game.slug == 'tarkov'):
+            if not include_player(api.game, page, player[0]):
+                continue
             players.add(player, page, end.year, seen, row.get('opponentname'),
-                        template=row.get('opponenttemplate'), place=place)
+                        template=row.get('opponenttemplate'), place=place,
+                        prize=team_prize(row) if roster_history else None,
+                        substitute=roster_history and listed_substitute(row, player[0]))
             covered.add(page)
     print(f'Placement rosters: {len(covered)} pages; {len(players.records)} player records', flush=True)
 
@@ -624,6 +762,8 @@ def build_snapshot(api, now, cache=None):
         for index, side in enumerate(sides, start=1):
             won = str(index) == str(row['winner']) if verified_sides else None
             for player in match_players(side):
+                if not include_player(api.game, page, player[0]):
+                    continue
                 players.add(player, page, tournaments[page].date.year, seen, side.get('name'), match,
                             template=side.get('template'), won=won)
                 covered.add(page)
@@ -634,7 +774,7 @@ def build_snapshot(api, now, cache=None):
     print(f'Completed {unit}: {len(counted)}; with player entries: {len(series_with_rosters)}', flush=True)
     # The broader Game Changers roster needs the request budget for placements
     # and series. Its player rows already carry a verified source tournament.
-    profiles = profile_rows(api, players) if api.game.slug in ('cs2', 'csgo') else {}
+    profiles = profile_rows(api, players) if api.game.slug in ('cs2', 'csgo', 'tarkov') else {}
     print(f'Linked profiles: {len(profiles)}; API requests: {api.requests}', flush=True)
     return {
         'version': 1,
@@ -650,8 +790,9 @@ def build_snapshot(api, now, cache=None):
             'to': max(event.date for event in tournaments.values()).isoformat(),
             **({'games': len(set().union(*apex_event_rounds.values()))} if api.game.slug == 'apex' else {}),
         },
-        'events': {page: {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier}
-                   for page, event in sorted(tournaments.items())},
+        'events': {page: {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier,
+                          **({'open': page in R6_OPEN} if api.game.slug == 'r6' else {})}
+                   for page, event in sorted(tournaments.items()) if not roster_history or page in covered},
         'players': players.export(profiles, tournaments),
     }
 
@@ -674,7 +815,7 @@ def write_snapshot(path, snapshot):
 
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    file = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False)
+    file = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', newline='\n', dir=path.parent, delete=False)
     temporary = Path(file.name)
     try:
         with file:
