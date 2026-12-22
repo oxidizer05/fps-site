@@ -358,7 +358,9 @@ class RosterHistoryTests(unittest.TestCase):
         result = build(api, game='r6')
         self.assertIn('[[pagename::DreamHack/2018/Montreal]]', api.calls[0][1])
         self.assertIn('[[pagename::>Circuito_Feminino]]', api.calls[0][1])
-        self.assertEqual(set(result['events']), {circuit, open_page})
+        self.assertEqual(set(result['events']), {circuit, open_page} | set(collector.R6F_ARCHIVE))
+        self.assertTrue(all(not result['events'][p]['hasRoster'] for p in collector.R6F_ARCHIVE))
+        self.assertEqual(result['coverage']['tournamentsWithRosters'], 2)
         self.assertTrue(result['events'][open_page]['open'])
         self.assertFalse(result['events'][circuit]['open'])
         self.assertEqual(result['events'][circuit]['tier'], 'D-Tier')
@@ -374,12 +376,68 @@ class RosterHistoryTests(unittest.TestCase):
 
     def test_r6_unreviewed_subpages_and_mobile_are_excluded(self):
         for page in ("XP_Women's_League/Season_8/Finals", 'Rally_Point/Rally_Cup/3',
+                     'Copa_Girls_On_Six/Season_1', 'Copa_Girls_On_Six/Season_2', 'Project_Eris/Season_1',
+                     'Project_Athena/Season_1', 'Project_Athena/Season_1/Second_Division',
+                     'Project_Athena/Season_1/Qualifier_4',
                      "Cyberathlete_Championship_Series/Women's_League/2019/Europe"):
             self.assertTrue(collector.r6_womens_event(page))
-        for page in ('Circuito_Feminino/2024/Mixed', 'Rally_Point/Showmatch', 'Rally_Point/Finals/Open'):
+        for page in ('Circuito_Feminino/2024/Mixed', 'Rally_Point/Showmatch', 'Rally_Point/Finals/Open',
+                     'Project_Athena/Season_1/Qualifiers', 'Project_Athena/Season_1/Relegations',
+                     'User:R6Female/R6Female_Tournamets/Unknown', *collector.R6F_REFERENCES):
             self.assertFalse(collector.include_player(collector.GAMES['r6'], page, 'Unknown'))
         with self.assertRaises(collector.FeedError):
             build(FakeAPI([tournament('Circuito_Feminino/2025', 'mobile')]), game='r6')
+
+    def test_archive_links_do_not_supply_player_results_or_duplicate_qualifiers(self):
+        page = 'Project_Athena/Season_1/Qualifier_1'
+        summary = 'Project_Athena/Season_1/Qualifiers'
+        d = '2021-08-17'
+        api = FakeAPI([tournament(p, 'siege', d) for p in (page, summary)],
+                      [placement('Alice', p, 'siege', d) for p in (page, summary)],
+                      [match('Alice', 'one', page, 'siege', d)])
+        result = build(api, game='r6')
+        self.assertEqual(result['coverage']['tournamentsWithRosters'], 1)
+        self.assertEqual(result['players'][0]['years']['2021']['tournaments'], 1)
+        self.assertNotIn(summary, result['events'])
+        self.assertEqual(len(result['archiveReferences']), 5)
+        self.assertEqual(len(collector.R6F_ARCHIVE), 6)
+        for ref in result['archiveReferences']:
+            self.assertNotIn(ref, result['events'])
+            for _, condition in api.calls:
+                self.assertNotIn(ref, condition)
+        self.assertEqual(sum(e['platform'] == 'PS4' for e in result['events'].values()), 1)
+        self.assertEqual(sum(e['platform'] == 'PS4' for e in result['archiveReferences'].values()), 3)
+        self.assertEqual(result['events'][page]['platform'], 'PC')
+
+    def test_ps4_evidence_requires_exact_user_page_and_separates_same_id(self):
+        ps4 = next(p for p in collector.R6F_ARCHIVE if 'PS4' in p)
+        pc = 'Circuito_Feminino/2020'
+        d = '2020-05-24'
+        events = [tournament(pc, 'siege', d), dict(tournament(ps4, 'siege', d), namespace=2)]
+        placements = [placement('Same', pc, 'siege', d),
+                      dict(placement('Same', ps4, 'siege', d), namespace=2),
+                      placement('WrongNamespace', ps4, 'siege', d)]
+        series = [match('Same', 'series1', pc, 'siege', d),
+                  dict(match('Same', 'series2', ps4, 'siege', d), namespace=2),
+                  dict(match('WrongNamespace', 'series3', pc, 'siege', d), namespace=2)]
+        result = build(FakeAPI(events, placements, series), game='r6')
+        self.assertEqual([p['nickname'] for p in result['players']], ['Same', 'Same'])
+        self.assertTrue(result['events'][ps4]['hasRoster'])
+        self.assertEqual(result['events'][ps4]['platform'], 'PS4')
+        self.assertEqual(result['events'][ps4]['start'], '2020-05-23')
+        self.assertCountEqual([p['years']['2020']['sourcePage'] for p in result['players']], [ps4, pc])
+        for p in result['players']:
+            self.assertEqual(p['years']['2020']['series'], 1)
+
+    def test_earlier_nickname_survives_new_tournament(self):
+        pages = ['Circuito_Feminino/2021', 'Copa_Girls_On_Six/Season_2']
+        dates = ['2021-09-02', '2021-12-12']
+        events = [tournament(p, 'siege', d) for p, d in zip(pages, dates)]
+        teams = [placement('SharedId', p, 'siege', d) for p, d in zip(pages, dates)]
+        teams[0]['opponentplayers']['p1dn'] = 'FormerName'
+        result = build(FakeAPI(events, teams, [match('SharedId', 'm', pages[1], 'siege', dates[1])]), game='r6')
+        self.assertEqual(result['players'][0]['aliases'], ['FormerName'])
+        self.assertEqual(result['players'][0]['years']['2021']['tournaments'], 2)
 
     def test_opposing_r6_rosters_and_unrelated_circuits_keep_their_own_results(self):
         page = 'Circuito_Feminino/2025'

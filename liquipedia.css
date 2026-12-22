@@ -230,6 +230,55 @@ button:disabled { opacity: .45; cursor: default; }
 .cs-versions a:hover { color: var(--text); }
 .cs-versions a[aria-current="page"] { color: #160d18; background: var(--highlight); }
 
+#r6-history { margin-bottom: 16px; }
+.platform-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.platform-switch span { margin-right: 6px; }
+.platform-switch button {
+  min-height: 36px;
+  padding: 6px clamp(9px, 2vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+}
+.platform-switch button:hover { border-color: var(--accent); }
+.platform-switch button[aria-pressed="true"] { color: #160d18; background: var(--highlight); }
+#r6-archive { margin-top: 10px; font-size: 13px; }
+#r6-archive summary { width: fit-content; cursor: pointer; color: var(--highlight); font-weight: 800; }
+#r6-archive p { margin: 8px 0; color: var(--muted); }
+#archive-events {
+  max-height: min(50vh, 400px);
+  overflow-y: auto;
+  list-style: none;
+  margin: 10px 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+#archive-events li { padding: 10px 0; overflow-wrap: anywhere; }
+#archive-events li + li { border-top: 1px solid var(--border); }
+#archive-events .player-event-meta { color: var(--muted); font-size: 12px; }
+.platform-tag {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 1px 5px;
+  margin-right: 6px;
+  border-radius: 4px;
+  background: #33243a;
+  color: var(--highlight);
+  font-size: 10px;
+  font-weight: 800;
+}
+.player .platform-tag { margin: 0 0 0 6px; }
+
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .72fr) minmax(0, .9fr);
@@ -237,6 +286,8 @@ button:disabled { opacity: .45; cursor: default; }
 }
 
 .filters label { display: grid; gap: 5px; min-width: 0; }
+.filters[data-archive-only="true"] { grid-template-columns: minmax(0, 240px); }
+.filters[data-archive-only="true"] label:not(.year-filter) { display: none; }
 .filters label span { color: var(--muted); font-size: 12px; font-weight: 800; }
 
 .filters input, .filters select, .pagination button {

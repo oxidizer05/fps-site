@@ -59,6 +59,15 @@ class Tournament:
     tier: str | None
 
 
+@dataclass(frozen=True)
+class ArchiveEvent:
+    name: str
+    start: str
+    end: str
+    platform: str
+    region: str
+
+
 GAMES = {
     'cs2': Game('cs2', 'counterstrike', 'cs2', 'CS2', date(2023, 9, 27),
                 'Female_Tournaments', '[[game::cs2]] AND [[extradata_restriction_female::1]]'),
@@ -69,7 +78,7 @@ GAMES = {
     'apex': Game('apex', 'apexlegends', 'apexlegends', 'Apex Legends', date(2025, 1, 1),
                  'Celestial_Cup', ''),
     'r6': Game('r6', 'rainbowsix', 'siege', 'Rainbow Six Siege', date(2018, 1, 1),
-               'Circuito_Feminino', ''),
+               'User:R6Female/R6Female', ''),
     'tarkov': Game('tarkov', 'tarkovarena', 'Escape from Tarkov: Arena', 'Tarkov Arena',
                    date(2023, 12, 1), 'Portal:Tournaments', '[[game::Escape from Tarkov: Arena]]'),
 }
@@ -82,6 +91,40 @@ R6_CIRCUITS = {
     "XP_Women's_League": r'Season_\d+(?:/Finals)?',
     "Cyberathlete_Championship_Series/Women's_League": r'20\d\d/(?:North_America|Europe)(?:/Qualifier_\d+)?',
     'Rally_Point': r'(?:Rally_Cup/\d+|Finals)',
+    'Copa_Girls_On_Six': r'Season_[12]',
+    'Project_Eris': r'Season_1',
+    # /Qualifiers repeats the four qualifier rosters in a single summary.
+    'Project_Athena': r'Season_1(?:/Qualifier_[1-4]|/Second_Division)?',
+}
+# Only the six women's competitions from the organizer's history are in
+# scope. Both spellings of the archive path are intentional. Mix tournaments
+# and the Girls vs Boys showmatch have no verified per-player selection.
+R6F_ARCHIVE = {
+    'User:R6Female/R6Female_Tournamets/R6F_First_Female_Tournament_PC_EU_Online':
+        ArchiveEvent('R6F First Female Tournament', '2019-12-14', '2019-12-15', 'PC', 'EU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Second_Female_Tournament_PC_EU_Online':
+        ArchiveEvent('R6F Second Female Tournament', '2020-03-21', '2020-03-22', 'PC', 'EU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Third_Female_Tournament_Summer_Reimei_2020_PC_RU_Online':
+        ArchiveEvent('R6F Third Female Tournament · Summer Reimei', '2020-07-18', '2020-07-19', 'PC', 'CIS'),
+    'User:R6Female/R6Female_Tournamets/R6F_Fourth_Female_Tournament_Spring_2021_PC_RU_Online':
+        ArchiveEvent('R6F Fourth Female Tournament · Spring', '2021-03-20', '2021-04-03', 'PC', 'CIS'),
+    'User:R6Female/R6Female_Tournaments/R6F_Five_Female_Tournament_Winter_2021_PC_EU_Online':
+        ArchiveEvent('R6F Five Female Tournament · Winter', '2021-12-04', '2021-12-05', 'PC', 'EU'),
+    'User:R6Female/R6Female_Tournamets/R6F_First_Female_Tournament_PS4_RU_Online':
+        ArchiveEvent('R6F First Female Tournament', '2020-05-23', '2020-05-24', 'PS4', 'RU'),
+}
+# Reference links only. These must never enter the roster queries.
+R6F_REFERENCES = {
+    'User:R6Female/R6Female_Tournamets/R6F_First_Mix_Tournament_PC_EU_Online':
+        ArchiveEvent('R6F First Mix Tournament', '2019-05-11', '2019-05-12', 'PC', 'EU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Second_Mix_Tournament_PC_EU_Online':
+        ArchiveEvent('R6F Second Mix Tournament', '2019-08-24', '2019-09-21', 'PC', 'EU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Mix_Tournament_PS4_RU_Online':
+        ArchiveEvent('R6F Mix Tournament', '2019-10-26', '2019-11-03', 'PS4', 'RU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Girls_vs_Boys_ShowMatch_PS4_RU_Online':
+        ArchiveEvent('R6F Girls vs Boys ShowMatch', '2020-06-06', '2020-06-06', 'PS4', 'RU'),
+    'User:R6Female/R6Female_Tournamets/R6F_Event_Mix_Team_PS4_RU_Online':
+        ArchiveEvent('R6F Event Mix Team', '2020-08-29', '2020-08-29', 'PS4', 'RU'),
 }
 # Open events require a reviewed Liquipedia identifier. Evidence and
 # instructions for extending these lists are in LIQUIPEDIA.md.
@@ -104,8 +147,17 @@ TARKOV_PLAYERS = {
 
 
 def r6_womens_event(title):
-    return any(re.fullmatch(re.escape(prefix) + '/' + pattern, title)
-               for prefix, pattern in R6_CIRCUITS.items())
+    return title in R6F_ARCHIVE or any(re.fullmatch(re.escape(prefix) + '/' + pattern, title)
+                                       for prefix, pattern in R6_CIRCUITS.items())
+
+
+def r6_platform(page):
+    return R6F_ARCHIVE[page].platform if page in R6F_ARCHIVE else 'PC'
+
+
+def correct_namespace(game, page, row):
+    expected = 2 if game.slug == 'r6' and page in R6F_ARCHIVE else 0
+    return row.get('namespace') == expected
 
 
 def include_player(game, page, player_id):
@@ -260,9 +312,13 @@ def page_batches(titles):
 def tournament_pages(api, today):
     game = api.game
     tournaments = {}
+    excluded = set()
     for row in api.rows('tournament', tournament_query(game, today)):
         title = page_title(row.get('pagename'))
-        if row.get('namespace') != 0 or row.get('status') in EXCLUDED_STATUS:
+        if not correct_namespace(game, title, row):
+            continue
+        if row.get('status') in EXCLUDED_STATUS:
+            excluded.add(title)
             continue
         in_scope = in_tournament_scope(game, row, title)
         if game.slug == 'r6' and not in_scope:
@@ -279,6 +335,12 @@ def tournament_pages(api, today):
                 tournaments[title] = event
     if not tournaments:
         raise FeedError(f'LiquipediaDB returned no eligible {game.title} tournaments.')
+    if game.slug == 'r6':
+        # User pages may have no tournament infobox in LPDB. Use only dates
+        # from the organizer's archive and require LPDB evidence for rosters.
+        for page, item in R6F_ARCHIVE.items():
+            if page not in excluded and date.fromisoformat(item.end) < today:
+                tournaments.setdefault(page, Tournament(item.name, date.fromisoformat(item.end), None))
     return tournaments
 
 
@@ -298,7 +360,7 @@ def tournament_query(game, today):
         return game.tournament_query
     if game.slug == 'r6':
         ranges = [f'([[pagename::>{prefix}]] AND [[pagename::<{prefix}z]])' for prefix in R6_CIRCUITS]
-        return ' OR '.join(ranges + [page_filter(page) for page in R6_OPEN])
+        return ' OR '.join(ranges + [page_filter(page) for page in (*R6_OPEN, *R6F_ARCHIVE)])
     if game.slug == 'apex':
         return ' OR '.join(page_filter(page) for page in APEX_EVENT_PAGES)
 
@@ -333,7 +395,7 @@ def fetch_event_rows(api, endpoint, tournaments):
             page = page_title(row.get('pagename'))
             if page not in tournaments:
                 raise FeedError(f'Unexpected tournament page in LiquipediaDB {endpoint}.')
-            if row.get('namespace') == 0 and (matches_game(api.game, row.get('game')) or row.get('game') == ''):
+            if correct_namespace(api.game, page, row) and (matches_game(api.game, row.get('game')) or row.get('game') == ''):
                 yield page, row
 
 
@@ -578,6 +640,7 @@ def best_result_key(result, tournaments):
 class Players:
     def __init__(self, roster_history=False, conflicts=None):
         self.roster_history = roster_history
+        self.aliases = defaultdict(dict) if conflicts is not None else None
         self.split_teams, self.split_circuits = conflicts or (set(), set())
         self.records = defaultdict(dict)
         self.outcomes = defaultdict(dict)
@@ -590,6 +653,10 @@ class Players:
             page = (page, tournament, identity[0] or identity[1])
         elif page in self.split_circuits:
             page = (page, r6_scope(tournament))
+        if tournament in R6F_ARCHIVE and r6_platform(tournament) == 'PS4':
+            page = ('PS4', page)
+        if self.aliases is not None:
+            self.aliases[page].setdefault(nickname.casefold(), nickname)
         seasons = self.records[page]
         record = seasons.setdefault(year, {'tournaments': {}, 'series': set(), 'latest': None,
                                             'last_played': None, 'country': None})
@@ -686,8 +753,13 @@ class Players:
                     wins[year] += 1
                 elif won is False:
                     losses[year] += 1
+            nickname = label(profile.get('id')) or latest[-1]
+            aliases = []
+            if self.aliases is not None:
+                aliases = sorted(name for key, name in self.aliases[page].items() if key != nickname.casefold())
             output.append({
-                'nickname': label(profile.get('id')) or latest[-1],
+                'nickname': nickname,
+                **({'aliases': aliases} if aliases else {}),
                 'country': label(profile.get('nationality')) or (max(countries)[1] if countries else None),
                 'page': page if profile else None,
                 'years': {
@@ -711,6 +783,23 @@ def profile_rows(api, players):
             if row.get('namespace') == 0:
                 profiles[page] = row
     return profiles
+
+
+def event_metadata(game, page, event, covered):
+    info = {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier}
+    if game.slug == 'r6':
+        info.update(open=page in R6_OPEN, platform=r6_platform(page), hasRoster=page in covered)
+        if page in R6F_ARCHIVE:
+            item = R6F_ARCHIVE[page]
+            info.update(start=item.start, region=item.region, organizer='R6 Female')
+    return info
+
+
+def r6_references(today):
+    return {page: {'name': item.name, 'date': item.end, 'start': item.start, 'platform': item.platform,
+                   'region': item.region, 'organizer': 'R6 Female', 'hasRoster': False,
+                   'kind': 'showmatch' if 'ShowMatch' in page else 'mixed'}
+            for page, item in R6F_REFERENCES.items() if date.fromisoformat(item.end) < today}
 
 
 def build_snapshot(api, now, cache=None):
@@ -790,9 +879,9 @@ def build_snapshot(api, now, cache=None):
             'to': max(event.date for event in tournaments.values()).isoformat(),
             **({'games': len(set().union(*apex_event_rounds.values()))} if api.game.slug == 'apex' else {}),
         },
-        'events': {page: {'name': event.name, 'date': event.date.isoformat(), 'tier': event.tier,
-                          **({'open': page in R6_OPEN} if api.game.slug == 'r6' else {})}
-                   for page, event in sorted(tournaments.items()) if not roster_history or page in covered},
+        'events': {page: event_metadata(api.game, page, event, covered)
+                   for page, event in sorted(tournaments.items()) if api.game.slug != 'tarkov' or page in covered},
+        **({'archiveReferences': r6_references(now.date())} if api.game.slug == 'r6' else {}),
         'players': players.export(profiles, tournaments),
     }
 

@@ -24,7 +24,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function env(query = '', stored = new Map()) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   const nodes = Object.fromEntries(ids.map(id => [id, new Element()]));
-  for (const id of ['game-stats', 'filters', 'players', 'pagination', 'cs-versions']) nodes[id].hidden = true;
+  for (const id of ['game-stats', 'filters', 'players', 'pagination', 'cs-versions', 'r6-history']) nodes[id].hidden = true;
   const selectOptions = { year: [''], region: ['', 'na', 'latam', 'eu', 'mena', 'asia', 'oceania', 'other', 'unspecified'], activity: ['', 'recent'], sort: ['lastPlayed', 'tournaments', 'series', 'nickname'] };
   for (const [id, values] of Object.entries(selectOptions)) {
     nodes[id].append(...values.map(value => Object.assign(new Element('option'), { value })));
@@ -39,6 +39,7 @@ function env(query = '', stored = new Map()) {
   const nav = new Element('nav');
   const document = { documentElement: {}, getElementById: id => nodes[id], createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment'), querySelector: selector => selector === '.game-nav' ? nav : meta, querySelectorAll: selector => ({ '.game-nav [data-game]': games, '[data-cs-version]': versions, '[data-lang]': langs, '[data-i18n]': [heading], '[data-placeholder]': [] })[selector] || [] };
   const context = vm.createContext({ document, location: { search: query }, navigator: { language: 'en' }, localStorage: { getItem() {}, setItem() {} }, sessionStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) }, URLSearchParams, Intl, fetch: url => new Promise((resolve, reject) => requests.push({ url, resolve: data => resolve({ ok: true, json: async () => data }), reject })) });
+  context.history = { replaceState: (_, __, query) => { context.location.search = query; } };
   vm.runInContext(regions, context);
   vm.runInContext(source, context);
   return { nodes, games, versions, langs, heading, requests, document, run: code => vm.runInContext(code, context) };
@@ -54,7 +55,7 @@ function snapshot(game, year, extended = true, count = 30) {
 async function loaded(game, year, stored, extended = true) {
   const app = env('?game=' + game, stored);
   assert.equal(app.requests.length, 1);
-  assert.equal(app.requests[0].url, 'liquipedia-' + game + '.json');
+  assert.equal(app.requests[0].url, 'liquipedia-' + game + '.json' + (game === 'r6' ? '?v=r6-archive' : ''));
   app.requests[0].resolve(snapshot(game, year, extended));
   await tick();
   assert.equal(app.nodes.players.hidden, false);
@@ -137,7 +138,7 @@ for (const [game, wiki] of [['r6', 'rainbowsix'], ['tarkov', 'tarkovarena']]) {
   assert.ok(html.includes(`href="liquipedia.html?game=${game}" data-game="${game}"`));
   const app = env('?game=' + game);
   assert.equal(app.requests.length, 1);
-  assert.equal(app.requests[0].url, 'liquipedia-' + game + '.json');
+  assert.equal(app.requests[0].url, game === 'r6' ? 'liquipedia-r6.json?v=r6-archive' : 'liquipedia-tarkov.json');
   const data = snapshot(game, '2025', true, 1);
   const season = data.players[0].years['2025'];
   season.recentTournaments = Array.from({ length: 6 }, (_, i) => {
@@ -158,7 +159,8 @@ for (const [game, wiki] of [['r6', 'rainbowsix'], ['tarkov', 'tarkovarena']]) {
   open();
   const history = nodes['player-dialog-tournaments'];
   assert.equal(history.children.length, 7);
-  assert.equal(history.children[0].children[0].href, 'https://liquipedia.net/' + wiki + '/Cup/0');
+  assert.equal(history.children[0].children.find(item => item.tagName === 'a').href,
+    'https://liquipedia.net/' + wiki + '/Cup/0');
   assert.match(history.children[0].textContent, /Listed as a substitute.*Tournament roster only.*Team prize \$1,234\.5/);
   assert.doesNotMatch(history.children[1].textContent, /Team prize|substitute/);
   assert.match(nodes['player-dialog-record'].textContent, /Team results.*does not confirm play/);
@@ -179,6 +181,103 @@ for (const [game, wiki] of [['r6', 'rainbowsix'], ['tarkov', 'tarkovarena']]) {
   assert.match(nodes.rows.children[0].children[5].textContent, /Заявки на серии/);
 }
 
+// Exercise a PS4 archive-only event, a mixed reference and separate console
+// results with the same nickname as a PC record.
+for (const withConsoleRoster of [false, true]) {
+  const app = env('?game=r6');
+  const { nodes } = app;
+  const data = snapshot('r6', '2025', true, 1);
+  data.events.Event.platform = 'PC';
+  data.players[0].aliases = ['PreviousAlias'];
+  const ps4Page = 'User:R6Female/R6Female_Tournamets/R6F_First_Female_Tournament_PS4_RU_Online';
+  data.events[ps4Page] = { name: 'Console Cup', date: '2020-05-24', start: '2020-05-23', platform: 'PS4',
+    region: 'RU', organizer: 'R6 Female', hasRoster: withConsoleRoster };
+  data.archiveReferences = { Mixed: { name: 'Extra', kind: 'mixed', date: '2019-10-06', platform: 'PS4',
+    hasRoster: false, organizer: 'R6 Female' } };
+  if (withConsoleRoster) {
+    data.players.push({ nickname: data.players[0].nickname, years: { 2020: { team: 'Console', tournaments: 1,
+      series: 0, sourcePage: ps4Page, lastSeen: '2020-05-24', recentTournaments: [{ page: ps4Page }] } } });
+  }
+  app.requests[0].resolve(data);
+  await tick();
+  const list = nodes['archive-events'];
+  assert.equal(nodes['r6-history'].hidden, false);
+  assert.equal(list.children.length, 3);
+  assert.match(list.textContent, /Mixed event/);
+  assert.equal(list.children[0].children.find(item => item.tagName === 'a').href,
+    'https://liquipedia.net/rainbowsix/' + ps4Page);
+  nodes['platform-pc'].events.click();
+  assert.equal(nodes.rows.children.length, 1);
+  assert.match(nodes.rows.textContent, /PC/);
+  assert.equal(list.children.length, 1);
+  nodes.search.value = 'previousalias';
+  nodes.search.events.input();
+  assert.equal(nodes.rows.children.length, 1);
+  nodes.search.value = '';
+  nodes.year.value = '2025';
+  nodes.year.events.change();
+  nodes['platform-ps4'].events.click();
+  assert.equal(app.run('location.search'), '?game=r6&platform=ps4');
+  assert.equal(nodes.year.value, '');
+  assert.equal(nodes['platform-ps4'].attributes['aria-pressed'], 'true');
+  assert.equal(list.children.length, 2);
+  assert.equal(nodes.players.hidden, !withConsoleRoster);
+  assert.equal(nodes.filters.dataset.archiveOnly, String(!withConsoleRoster));
+  assert.equal(nodes['r6-archive'].open, !withConsoleRoster);
+  app.langs[1].events.click();
+  assert.match(list.textContent, /PS4Console Cup.*2020.*Смешанный турнир.*Только архив/);
+  if (!withConsoleRoster) {
+    assert.match(nodes['results-status'].textContent, /Подтверждённых составов/);
+  } else {
+    assert.match(nodes.rows.textContent, /PS4.*Console/);
+    nodes.rows.children[0].children[0].children[0].events.click();
+    assert.match(nodes['player-dialog-tournaments'].textContent, /PS4Console Cup/);
+  }
+  nodes.year.value = '2020';
+  nodes.year.events.change();
+  assert.equal(list.children.length, 1);
+  nodes['platform-pc'].events.click();
+  assert.equal(nodes.year.value, '');
+  assert.equal(nodes.players.hidden, false);
+  assert.match(nodes.rows.textContent, /ПК/);
+  assert.doesNotMatch(nodes.rows.textContent, /PS4/);
+}
+
+// Read the actual published data layout, including the organizer's two
+// differently spelled page prefixes and historical aliases.
+const actual = JSON.parse(readFileSync(new URL('../liquipedia-r6.json', import.meta.url), 'utf8'));
+const direct = env('?game=r6&platform=ps4');
+direct.requests[0].resolve(actual);
+await tick();
+const ui = direct.nodes;
+assert.equal(ui['r6-history'].hidden, false);
+assert.equal(ui['platform-ps4'].attributes['aria-pressed'], 'true');
+const ps4Events = Object.values({ ...actual.events, ...actual.archiveReferences }).filter(e => e.platform === 'PS4');
+assert.ok(ps4Events.length >= 4);
+assert.equal(ui['archive-events'].children.length, ps4Events.length);
+assert.match(ui['archive-events'].textContent, /PS4R6F First Female Tournament/);
+assert.doesNotMatch(ui['archive-events'].textContent, /PC|Copa Girls/);
+assert.equal(ui['r6-archive'].open, !ps4Events.some(e => e.hasRoster));
+direct.langs[1].events.click();
+assert.match(ui['archive-events'].textContent, /Шоу-матч/);
+ui['platform-all'].events.click();
+assert.equal(direct.run('location.search'), '?game=r6');
+assert.equal(ui['archive-events'].children.length,
+  Object.keys(actual.events).length + Object.keys(actual.archiveReferences).length);
+assert.match(ui['archive-events'].textContent, /Summer Reimei/);
+assert.match(ui['archive-events'].textContent, /Winter/);
+ui.year.value = '2021';
+ui.year.events.change();
+for (const event of ['Project Eris', 'Project Athena', 'Copa Girls On Six']) {
+  assert.ok(ui['archive-events'].textContent.includes(event));
+}
+assert.doesNotMatch(ui['archive-events'].textContent, /Relegations|Summer Reimei/);
+ui.year.value = '';
+ui.year.events.change();
+ui.search.value = 'Proxylady_';
+ui.search.events.input();
+assert.match(ui.rows.textContent, /Proxylady/i);
+
 // Wrong-game feeds are rejected while Counter-Strike navigation remains available.
 const mismatch = env('?game=csgo');
 mismatch.requests[0].resolve(snapshot('cs2', '2026'));
@@ -192,4 +291,4 @@ await tick();
 assert.match(failure.nodes['results-status'].textContent, /Could not load/);
 assert.equal(failure.nodes['cs-versions'].hidden, false);
 
-console.log('PASS: chooser, CS2/CS:GO navigation, filters/sort/page, archives, EN/RU, dialogs, R6/Tarkov rosters and prizes, VALORANT/Apex, feed errors.');
+console.log('PASS: chooser, CS2/CS:GO navigation, filters, EN/RU, R6 archive and platform links, live dataset, R6/Tarkov rosters and prizes, VALORANT/Apex, feed errors.');

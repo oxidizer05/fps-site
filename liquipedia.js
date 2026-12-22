@@ -244,21 +244,45 @@ const GAMES = {
   },
   r6: {
     wiki: 'https://liquipedia.net/rainbowsix/',
-    sourcePage: 'Circuito_Feminino',
+    sourcePage: 'User:R6Female/R6Female',
     rosterHistory: true,
     en: {
       ...ROSTER_LABELS.en,
       title: 'Rainbow Six Siege tournament scene · Liquipedia — FPS Girls',
       heading: 'Rainbow Six Siege',
       intro: 'Women’s tournament rosters and selected players in open events. Series listings include substitutes.',
-      method: 'We track Circuito Feminino, XP Women’s League, CCS Women’s League and Rally Point. Open events include only individually verified players on selected pages. Each tournament, qualifier or stage page counts in the year it ended. Series totals and dates use completed series with a roster listing. Aliases and ambiguous names can appear as separate rows. Placements and prize money belong to the team.',
+      platform: 'Platform',
+      allPlatforms: 'All',
+      pc: 'PC',
+      aliases: 'Other nicknames',
+      archiveHeading: count => 'Tournament archive · ' + count,
+      coverage: 'Player data across all platforms',
+      archiveNote: 'Filter the archive by platform and tournament year. Events marked “Archive only” do not contribute to player stats.',
+      organizerSource: 'R6 Female history on Liquipedia',
+      mixed: 'Mixed event',
+      showmatch: 'Showmatch',
+      archiveOnly: 'Archive only',
+      rosterMissing: 'The archive lists these events, but LiquipediaDB has no verified player rosters for this platform yet.',
+      method: 'We track Circuito Feminino, XP Women’s League, CCS Women’s League, Rally Point, Copa Girls On Six, Project Eris, Project Athena and R6 Female. Open events include only individually verified players. The archive also links to mixed events and a showmatch outside the player totals. Each tournament, qualifier or stage page counts in the year it ended. Series totals and dates use completed series with a roster listing. We keep platforms separate. Aliases and ambiguous names can appear as separate rows. Placements and prize money belong to the team.',
     },
     ru: {
       ...ROSTER_LABELS.ru,
       title: 'Турнирная сцена Rainbow Six Siege · Liquipedia — FPS Girls',
       heading: 'Rainbow Six Siege',
       intro: 'Составы женских турниров и выступления отдельных участниц на общих турнирах. В заявки на серии могут входить запасные.',
-      method: 'Учитываем Circuito Feminino, XP Women’s League, CCS Women’s League и Rally Point. На общих турнирах отслеживаем выбранные страницы и проверенных участниц. Каждую страницу турнира, квалификации или этапа относим к году завершения. Даты и число серий берём из заявок на завершённые серии. Варианты ника и спорные совпадения могут идти отдельными строками. Места и призовые относятся к команде.',
+      platform: 'Платформа',
+      allPlatforms: 'Все',
+      pc: 'ПК',
+      aliases: 'Другие ники',
+      archiveHeading: count => 'Архив турниров · ' + count,
+      coverage: 'Охват статистики игроков по всем платформам',
+      archiveNote: 'Архив можно отфильтровать по платформе и году турнира. Страницы с пометкой «Только архив» не влияют на показатели игроков.',
+      organizerSource: 'История R6 Female на Liquipedia',
+      mixed: 'Смешанный турнир',
+      showmatch: 'Шоу-матч',
+      archiveOnly: 'Только архив',
+      rosterMissing: 'Для этой платформы есть страницы турниров. Подтверждённых составов в LiquipediaDB пока нет.',
+      method: 'В выборку входят Circuito Feminino, XP Women’s League, CCS Women’s League, Rally Point, Copa Girls On Six, Project Eris, Project Athena и R6 Female. На общих турнирах учитываем только проверенных участниц. В архиве также есть ссылки на смешанные турниры и шоу-матч вне статистики игроков. Турниры, квалификации и этапы с отдельными страницами относим к году завершения. Даты и число серий берём из заявок на завершённые серии. Платформы учитываем раздельно. Варианты ника и спорные совпадения могут идти отдельными строками. Места и призовые относятся к команде.',
     },
   },
   tarkov: {
@@ -325,11 +349,13 @@ const requestedGame = new URLSearchParams(location.search).get('game');
 const game = Object.hasOwn(GAMES, requestedGame) ? requestedGame : null;
 const gameConfig = GAMES[game];
 const isCounterStrike = game === 'cs2' || game === 'csgo';
+const platformChoices = [['platform-all', ''], ['platform-pc', 'PC'], ['platform-ps4', 'PS4']];
 const dom = Object.fromEntries(
   ['game-stats', 'filters', 'search', 'year', 'region', 'team-search', 'activity', 'sort',
     'results-status', 'players', 'rows', 'pagination', 'previous', 'pages', 'next', 'coverage',
     'updated', 'cs-versions', 'liquipedia-source', 'player-dialog', 'player-dialog-title', 'player-dialog-period',
-    'player-dialog-record', 'player-dialog-tournaments', 'player-dialog-source']
+    'player-dialog-record', 'player-dialog-tournaments', 'player-dialog-source',
+    'r6-history', 'platform-all', 'platform-pc', 'platform-ps4', 'r6-archive', 'archive-heading', 'archive-events']
     .map(id => [id, document.getElementById(id)]),
 );
 
@@ -337,6 +363,8 @@ let lang = 'en';
 let snapshot;
 let loadError = false;
 let page = 1;
+let platform = '';
+let archiveView = '';
 
 function gameMessages() {
   return { ...I18N[lang], ...gameConfig?.[lang] };
@@ -512,7 +540,7 @@ function wikiUrl(pageTitle) {
   if (typeof pageTitle !== 'string' || !pageTitle.trim()) return null;
   const segments = pageTitle.trim().replaceAll(' ', '_').split('/');
   if (segments.some(segment => !segment || segment === '.' || segment === '..')) return null;
-  return gameConfig.wiki + segments.map(encodeURIComponent).join('/');
+  return gameConfig.wiki + segments.map(encodeURIComponent).join('/').replace(/^User%3A/, 'User:');
 }
 
 function link(url, text, label) {
@@ -537,10 +565,62 @@ function cell(row, column, value) {
   element.append(value);
   if (column === 'tournaments' || column === 'series') element.classList.add('number');
   if (column === 'lastPlayed') element.classList.add('date');
+  return element;
 }
 
 function tournamentName(tournamentPage, event) {
   return event.name || tournamentPage.replaceAll('_', ' ');
+}
+
+function platformBadge(value) {
+  const badge = document.createElement('span');
+  badge.className = 'platform-tag';
+  badge.textContent = value === 'PS4' ? 'PS4' : gameMessages().pc;
+  return badge;
+}
+
+function r6EventType(event, messages) {
+  if (event.kind === 'mixed') return messages.mixed;
+  if (event.kind === 'showmatch') return messages.showmatch;
+  return event.open ? messages.openEvent : messages.womensEvent;
+}
+
+function archiveItem({ page, event }, messages) {
+  const item = document.createElement('li');
+  const title = tournamentName(page, event);
+  const url = wikiUrl(page);
+  item.append(platformBadge(event.platform), url ? link(url, title, title) : title);
+  const dates = event.start && event.start !== event.date
+    ? formatDate(event.start) + ' – ' + formatDate(event.date) : formatDate(event.date);
+  const meta = document.createElement('span');
+  meta.className = 'player-event-meta';
+  meta.textContent = [dates, event.region, r6EventType(event, messages),
+    event.hasRoster === false && messages.archiveOnly].filter(Boolean).join(' · ');
+  item.append(meta);
+  return item;
+}
+
+function renderArchive(messages, year) {
+  const view = [lang, platform, year].join('/');
+  if (archiveView === view) return;
+  archiveView = view;
+  const entries = snapshot.archive.filter(({ event }) => (!platform || event.platform === platform) &&
+    (!year || event.date?.slice(0, 4) === year));
+  dom['archive-heading'].textContent = messages.archiveHeading(entries.length);
+  dom['archive-events'].replaceChildren(...entries.map(entry => archiveItem(entry, messages)));
+  dom['archive-events'].scrollTop = 0;
+  dom['r6-archive'].hidden = !entries.length;
+}
+
+function selectPlatform(value) {
+  platform = value;
+  page = 1;
+  for (const [id, key] of platformChoices) dom[id].setAttribute('aria-pressed', String(key === platform));
+  const available = new Set(snapshot.archive.filter(({ event }) => !platform || event.platform === platform)
+    .map(({ event }) => event.date?.slice(0, 4)));
+  for (const option of dom.year.options) option.hidden = Boolean(option.value && !available.has(option.value));
+  if (!available.has(dom.year.value)) dom.year.value = '';
+  dom['r6-archive'].open = Boolean(platform && !snapshot.players.some(p => p.platform === platform));
 }
 
 function bestResultLink(result) {
@@ -571,6 +651,7 @@ function dialogTournament(result) {
   const title = tournamentName(result.page, event);
   const href = wikiUrl(result.page);
   const item = document.createElement('li');
+  if (game === 'r6') item.append(platformBadge(event.platform));
   item.append(href ? link(href, title, title) : title);
   const info = [event.date && formatDate(event.date), result.team, formatPlace(result.place), event.tier].filter(Boolean);
   if (info.length) {
@@ -582,7 +663,7 @@ function dialogTournament(result) {
   if (gameConfig.rosterHistory) {
     const messages = gameMessages();
     const facts = [];
-    if (game === 'r6') facts.push(event.open ? messages.openEvent : messages.womensEvent);
+    if (game === 'r6') facts.push(r6EventType(event, messages));
     if (result.substitute) facts.push(messages.substitute);
     facts.push(result.seriesListed > 0 ? messages.listed(result.seriesListed) : messages.tournamentOnly);
     if (Number.isFinite(result.teamPrizeUsd) && result.teamPrizeUsd > 0) {
@@ -638,6 +719,9 @@ function showPlayer(player, stats) {
   const messages = gameMessages();
   dom['player-dialog-title'].textContent = player.nickname;
   dom['player-dialog-period'].textContent = dom.year.value || messages.allYears;
+  if (messages.aliases && player.aliases?.length) {
+    dom['player-dialog-period'].append(' · ' + messages.aliases + ' — ' + player.aliases.join(', '));
+  }
   dom['player-dialog-record'].replaceChildren(playerRecord(stats, messages));
   if (messages.rosterNote) dom['player-dialog-record'].append(' ', messages.rosterNote);
 
@@ -686,7 +770,8 @@ function createRow(player, stats, countryNames, number) {
     team.append(sourceLink);
   }
   if (!team.hasChildNodes()) team.append('—');
-  cell(row, 'player', name);
+  const playerCell = cell(row, 'player', name);
+  if (game === 'r6') playerCell.append(platformBadge(player.platform));
   cell(row, 'country', countryName(player.displayCountry, countryNames));
   cell(row, 'team', team);
   cell(row, 'bestResult', bestResultLink(stats.bestResult));
@@ -720,8 +805,14 @@ function render() {
   const number = new Intl.NumberFormat(lang);
   const countryNames = new Intl.DisplayNames(lang, { type: 'region' });
   const names = new Intl.Collator(lang, { sensitivity: 'base', numeric: true });
+  const archiveOnly = game === 'r6' && platform && !snapshot.players.some(player => player.platform === platform);
   const query = normalize(dom.search.value.trim());
   const year = dom.year.value;
+  if (game === 'r6') {
+    dom['r6-history'].hidden = false;
+    dom.filters.dataset.archiveOnly = String(Boolean(archiveOnly));
+    renderArchive(messages, year);
+  }
   const order = dom.sort.value;
   const region = dom.region.value;
   const team = normalize(dom['team-search'].value.trim());
@@ -731,7 +822,8 @@ function render() {
   const today = recentOnly ? new Date(now).toISOString().slice(0, 10) : '';
   const rows = snapshot.players
     .map(player => ({ player, stats: year ? player.years[year] : player.total }))
-    .filter(({ player, stats }) => stats && player.searchName.includes(query) &&
+    .filter(({ player, stats }) => stats && (!platform || player.platform === platform) &&
+      player.searchName.includes(query) &&
       (!region || player.region === region) &&
       (!team || normalize(stats.team || '').includes(team)) &&
       (!recentOnly || (stats.lastPlayed >= cutoff && stats.lastPlayed <= today)));
@@ -752,7 +844,7 @@ function render() {
   page = Math.min(page, totalPages);
   const start = (page - 1) * PAGE_SIZE;
   const end = Math.min(start + PAGE_SIZE, count);
-  dom['results-status'].textContent = count
+  dom['results-status'].textContent = archiveOnly ? messages.rosterMissing : count
     ? messages.count(number.format(start + 1), number.format(end), number.format(count), count === 1)
     : (snapshot.players.length ? messages.empty : messages.noData);
   dom.players.hidden = !count;
@@ -805,7 +897,7 @@ function changePage(offset) {
 
 async function load() {
   try {
-    const response = await fetch('liquipedia-' + game + '.json');
+    const response = await fetch('liquipedia-' + game + '.json' + (game === 'r6' ? '?v=r6-archive' : ''));
     if (!response.ok) throw new Error('Snapshot unavailable');
     const data = await response.json();
     if (data.version !== 1 || data.game !== game || !data.coverage || !Array.isArray(data.players)) {
@@ -814,14 +906,23 @@ async function load() {
 
     const years = new Set();
     const events = data.events || {};
+    const catalog = game === 'r6' ? { ...data.archiveReferences, ...events } : null;
+    if (catalog) {
+      for (const event of Object.values(catalog)) {
+        if (event.date) years.add(event.date.slice(0, 4));
+      }
+    }
     const regionOf = regionLookup();
     dom.region.disabled = !regionOf;
     const players = data.players.map(player => {
       Object.keys(player.years).forEach(year => years.add(year));
       const area = regionOf?.(player.country);
       const displayCountry = area?.displayCountry || player.country;
-      return { ...player, displayCountry, region: area?.region || 'unspecified', searchName: normalize(player.nickname),
-        total: totalsByYear(player.years, events) };
+      const total = totalsByYear(player.years, events);
+      const playerPlatform = game === 'r6' ? eventFor(events, total.sourcePage).platform || 'PC' : null;
+      const searchName = [player.nickname, ...(player.aliases || [])].map(normalize).join('\n');
+      return { ...player, displayCountry, region: area?.region || 'unspecified', searchName,
+        platform: playerPlatform, total };
     });
     for (const year of [...years].sort().reverse()) {
       const option = document.createElement('option');
@@ -830,6 +931,14 @@ async function load() {
       dom.year.append(option);
     }
     snapshot = { ...data, events, players };
+    if (catalog) {
+      snapshot.archive = Object.entries(catalog).map(([page, event]) => ({ page, event }))
+        .sort((a, b) => Number(Boolean(b.event.organizer)) - Number(Boolean(a.event.organizer)) ||
+          Number(Boolean(a.event.kind)) - Number(Boolean(b.event.kind)) ||
+          compareEventRecency(a, b, catalog));
+      const initial = new URLSearchParams(location.search).get('platform')?.toUpperCase();
+      if (initial === 'PC' || initial === 'PS4') selectPlatform(initial);
+    }
     restoreCounterStrikeFilters();
     dom.filters.hidden = players.length === 0;
   } catch {
@@ -849,6 +958,19 @@ for (const [control, event] of [
 }
 dom.previous.addEventListener('click', () => changePage(-1));
 dom.next.addEventListener('click', () => changePage(1));
+if (game === 'r6') {
+  for (const [id, value] of platformChoices) {
+    dom[id].addEventListener('click', () => {
+      if (!snapshot || platform === value) return;
+      selectPlatform(value);
+      render();
+      const params = new URLSearchParams(location.search);
+      if (value) params.set('platform', value.toLowerCase());
+      else params.delete('platform');
+      globalThis.history?.replaceState(null, '', '?' + params + (location.hash || ''));
+    });
+  }
+}
 document.querySelectorAll('[data-lang]').forEach(button => {
   button.addEventListener('click', () => {
     setLanguage(button.dataset.lang);

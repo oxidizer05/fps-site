@@ -9,9 +9,9 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="liquipedia.css?v=rosters">
+  <link rel="stylesheet" href="liquipedia.css?v=r6-archive">
   <script src="leaderboard-regions.js" defer></script>
-  <script src="liquipedia.js?v=rosters" defer></script>
+  <script src="liquipedia.js?v=r6-archive" defer></script>
 </head>
 <body>
   <div class="page">
@@ -69,12 +69,26 @@
           <a href="liquipedia.html?game=cs2" data-cs-version="cs2">CS2</a>
           <a href="liquipedia.html?game=csgo" data-cs-version="csgo">CS:GO</a>
         </nav>
+        <section id="r6-history" aria-labelledby="platform-label" hidden>
+          <div class="platform-switch" role="group" aria-labelledby="platform-label">
+            <span id="platform-label" data-i18n="platform">Platform</span>
+            <button type="button" id="platform-all" aria-pressed="true" data-i18n="allPlatforms">All</button>
+            <button type="button" id="platform-pc" aria-pressed="false" data-i18n="pc">PC</button>
+            <button type="button" id="platform-ps4" aria-pressed="false">PS4</button>
+          </div>
+          <details id="r6-archive">
+            <summary id="archive-heading"></summary>
+            <p data-i18n="archiveNote"></p>
+            <ul id="archive-events" tabindex="0" aria-labelledby="archive-heading"></ul>
+            <a href="https://liquipedia.net/rainbowsix/User:R6Female/R6Female" data-i18n="organizerSource">R6 Female history on Liquipedia</a>
+          </details>
+        </section>
         <div class="filters" id="filters" hidden>
           <label>
             <span data-i18n="search">Search by nickname</span>
             <input id="search" type="search" enterkeyhint="search" autocomplete="off" data-placeholder="searchPlaceholder" placeholder="Enter a nickname">
           </label>
-          <label>
+          <label class="year-filter">
             <span data-i18n="year">Tournament year</span>
             <select id="year">
               <option value="" data-i18n="allYears">All years</option>
