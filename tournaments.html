@@ -200,7 +200,7 @@ body::before {
 }
 .foot .yt:hover { color: var(--accent); }
 </style>
-<link rel="stylesheet" href="tournament-archive.css">
+<link rel="stylesheet" href="tournament-archive.css?v=7b3aafd">
 </head>
 
 <body>
@@ -249,7 +249,7 @@ body::before {
 
 </div>
 
-<script src="tournament-archive.js"></script>
+<script src="tournament-archive.js?v=7b3aafd"></script>
 <script>
 // Видео ведутся вручную в videos.json: у YouTube нет открытого API без ключа,
 // а список меняется редко. Превью берём с их CDN по id — ключ не нужен.
@@ -259,6 +259,7 @@ const I18N = {
     home: 'Home',
     tagline: 'Founded in 2019 as R6 Female',
     archive: 'Tournament archive',
+    archiveFail: 'The archive could not load. Refresh the page or open Videos & interviews.',
     videos: 'Videos & interviews',
     credit: 'Early results adapted from',
     contributors: 'and its contributors',
@@ -276,6 +277,7 @@ const I18N = {
     home: 'На главную',
     tagline: 'С 2019 года · ранее R6 Female',
     archive: 'Архив турниров',
+    archiveFail: 'Архив не загрузился. Обновите страницу или откройте раздел «Видео и интервью».',
     videos: 'Видео и интервью',
     credit: 'Первые результаты собраны по материалам',
     contributors: 'и её участников',
@@ -382,8 +384,11 @@ function showView() {
   if (videos) {
     if (hash !== 'videos') game = hash;
     render();
-  } else {
+  } else if (typeof tournamentArchive !== 'undefined') {
     tournamentArchive.render(lang);
+  } else {
+    document.getElementById('archive-filters').hidden = true;
+    document.getElementById('results').textContent = t().archiveFail;
   }
 }
 
