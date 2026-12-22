@@ -75,8 +75,11 @@ body::before {
 .wordmark { font-size: clamp(32px, 7vw, 54px); font-weight: 900; letter-spacing: -.04em; }
 .wordmark span { color: #e68bf2; }
 .tagline { color: #e0d7e4; margin-top: 5px; font-size: 13px; font-weight: 500; }
-.home-link {
+.header-links {
   position: absolute; top: 16px; left: 16px; z-index: 2;
+  display: flex; gap: 8px;
+}
+.home-link {
   display: inline-flex; align-items: center; gap: 5px;
   font-weight: 700; font-size: 10px; letter-spacing: 0.08em;
   color: var(--gray1); text-decoration: none;
@@ -84,6 +87,10 @@ body::before {
   padding: 6px 10px; transition: color 150ms, border-color 150ms;
 }
 .home-link:hover { color: var(--white); border-color: var(--border-accent); }
+@media (max-width: 370px) {
+  .header-links { gap: 5px; left: 10px; }
+  .home-link { padding-inline: 6px; letter-spacing: normal; }
+}
 
 .lang-switch {
   position: absolute; top: 16px; right: 16px; z-index: 2;
@@ -207,7 +214,10 @@ body::before {
 <div class="page">
 
   <header class="header">
-    <a class="home-link" href="index.html">← <span data-i18n="home">Home</span></a>
+    <div class="header-links">
+      <a class="home-link" href="index.html">← <span data-i18n="home">Home</span></a>
+      <a class="home-link" href="https://liquipedia.net/rainbowsix/User:R6Female/FPS_Girls" target="_blank" rel="noopener" aria-label="FPS Girls · Liquipedia Rainbow Six">Liquipedia ↗</a>
+    </div>
     <div class="lang-switch">
       <button class="lang-btn active" type="button" data-lang="en">EN</button>
       <button class="lang-btn" type="button" data-lang="ru">RU</button>
