@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#0D0D0D">
-<meta name="description" content="FPS Girls tournaments, community events and player interviews across CS2, Rainbow Six Siege and more.">
+<meta name="description" content="Results, brackets, prize pools and videos from FPS Girls and R6 Female tournaments since 2019. Explore Rainbow Six Siege and CS2 events.">
 
 <style>
 @font-face { font-family: 'Montserrat'; src: url('fonts/Montserrat-Black.ttf') format('truetype');      font-weight: 900; font-display: swap; }
@@ -68,43 +68,13 @@ body::before {
 
 /* ── Header ── */
 .header {
-  padding: 26px 24px 22px;
-  text-align: center;
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(160deg, #180d20 0%, #0d0d14 60%, #0d0d0d 100%);
-  border-bottom: 1px solid var(--border);
+  padding: 68px 5% 32px;
+  background: linear-gradient(90deg, #130d1b, transparent 85%), #090909 url("assets/keyart-clean.jpg") right 14% / auto 220% no-repeat;
 }
-.header::after {
-  content: '';
-  position: absolute;
-  top: -80px; left: 50%;
-  transform: translateX(-50%);
-  width: 320px; height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(206,97,223,0.16) 0%, transparent 70%);
-  pointer-events: none;
-}
-.avatar {
-  width: 66px; height: 66px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--accent);
-  box-shadow: 0 0 20px var(--accent-glow);
-  position: relative; z-index: 1;
-}
-.wordmark {
-  font-weight: 900; font-size: 22px;
-  letter-spacing: 0.08em; text-transform: uppercase;
-  margin-top: 12px; line-height: 1;
-  position: relative; z-index: 1;
-}
-.tagline {
-  font-weight: 200; font-size: 10px;
-  letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--accent); margin-top: 6px;
-  position: relative; z-index: 1;
-}
+.wordmark { font-size: clamp(32px, 7vw, 54px); font-weight: 900; letter-spacing: -.04em; }
+.wordmark span { color: #e68bf2; }
+.tagline { color: #e0d7e4; margin-top: 5px; font-size: 13px; font-weight: 500; }
 .home-link {
   position: absolute; top: 16px; left: 16px; z-index: 2;
   display: inline-flex; align-items: center; gap: 5px;
@@ -230,6 +200,7 @@ body::before {
 }
 .foot .yt:hover { color: var(--accent); }
 </style>
+<link rel="stylesheet" href="tournament-archive.css">
 </head>
 
 <body>
@@ -241,13 +212,34 @@ body::before {
       <button class="lang-btn active" type="button" data-lang="en">EN</button>
       <button class="lang-btn" type="button" data-lang="ru">RU</button>
     </div>
-    <img class="avatar" src="assets/logo.jpg" alt="FPS Girls">
-    <div class="wordmark">FPS Girls</div>
-    <div class="tagline" data-i18n="tagline">Tournaments & videos</div>
+    <h1 class="wordmark">FPS <span>Girls</span></h1>
+    <div class="tagline" data-i18n="tagline">Founded in 2019 as R6 Female</div>
   </header>
 
-  <div class="tabs" id="tabs"></div>
-  <div id="content"></div>
+  <nav class="views">
+    <a href="#archive" id="archive-link" data-i18n="archive">Tournament archive</a>
+    <a href="#videos" id="videos-link" data-i18n="videos">Videos & interviews</a>
+  </nav>
+  <main>
+    <section id="archive-panel">
+      <div id="archive-filters">
+        <select id="filter-game" aria-label="Game"></select>
+        <select id="filter-year" aria-label="Year"></select>
+        <select id="filter-kind" aria-label="Event type"></select>
+      </div>
+      <div id="results" aria-live="polite"></div>
+      <p class="archive-credit">
+        <span data-i18n="credit">Early results adapted from</span>
+        <a href="https://liquipedia.net/rainbowsix/User:R6Female/R6Female" target="_blank" rel="noopener">R6 Female · Liquipedia</a>
+        <span data-i18n="contributors">and its contributors</span>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>).
+      </p>
+    </section>
+    <section id="video-panel" hidden>
+      <div class="tabs" id="tabs"></div>
+      <div id="content"></div>
+    </section>
+  </main>
 
   <footer class="foot">
     <a class="yt" href="https://www.youtube.com/channel/UCc6ezXFutc3XZJVi0eg1qAg" target="_blank" rel="noopener" data-i18n="ytLink">All videos on YouTube →</a>
@@ -257,6 +249,7 @@ body::before {
 
 </div>
 
+<script src="tournament-archive.js"></script>
 <script>
 // Видео ведутся вручную в videos.json: у YouTube нет открытого API без ключа,
 // а список меняется редко. Превью берём с их CDN по id — ключ не нужен.
@@ -264,7 +257,11 @@ const I18N = {
   en: {
     title: 'Tournaments & videos — FPS Girls',
     home: 'Home',
-    tagline: 'Tournaments & videos',
+    tagline: 'Founded in 2019 as R6 Female',
+    archive: 'Tournament archive',
+    videos: 'Videos & interviews',
+    credit: 'Early results adapted from',
+    contributors: 'and its contributors',
     tournament: 'Tournaments',
     event: 'Events',
     interview: 'Interviews',
@@ -277,7 +274,11 @@ const I18N = {
   ru: {
     title: 'Турниры и видео — FPS Girls',
     home: 'На главную',
-    tagline: 'Турниры и видео',
+    tagline: 'С 2019 года · ранее R6 Female',
+    archive: 'Архив турниров',
+    videos: 'Видео и интервью',
+    credit: 'Первые результаты собраны по материалам',
+    contributors: 'и её участников',
     tournament: 'Турниры',
     event: 'Ивенты',
     interview: 'Интервью',
@@ -294,7 +295,8 @@ const CATEGORIES = ['tournament', 'event', 'interview'];
 let lang = 'en';
 let data = null;
 // Вкладку игры можно открыть ссылкой: tournaments.html#r6 (так ведёт «← Все ивенты» со страницы Serious Game)
-let game = location.hash.replace('#', '') || null;
+let game = null;
+let videoError = false;
 
 const t = () => I18N[lang] || I18N.en;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -336,6 +338,7 @@ function card(v) {
 function render() {
   const tabs = document.getElementById('tabs');
   const content = document.getElementById('content');
+  if (videoError) content.innerHTML = '<div class="empty">' + t().loadFail + '</div>';
   if (!data) return;
 
   // Игры без видео не показываем вовсе — пустые вкладки выглядят поломкой
@@ -351,7 +354,7 @@ function render() {
     .map((g) => '<button class="tab' + (g.key === game ? ' active' : '') + '" type="button" data-game="' + g.key + '">' + esc(g.title) + '</button>')
     .join('');
   tabs.querySelectorAll('.tab').forEach((b) =>
-    b.addEventListener('click', () => { game = b.dataset.game; render(); }),
+    b.addEventListener('click', () => { location.hash = b.dataset.game; }),
   );
 
   const current = games.find((g) => g.key === game);
@@ -367,16 +370,33 @@ function render() {
   content.innerHTML = blocks || '<div class="empty">' + t().empty + '</div>';
 }
 
+function showView() {
+  const hash = location.hash.slice(1);
+  const videos = hash === 'videos' || hash === 'cs2' || hash === 'r6' ||
+    data?.games.some(g => g.key === hash && g.videos?.length);
+  document.getElementById('archive-panel').hidden = !!videos;
+  document.getElementById('video-panel').hidden = !videos;
+  document.getElementById('archive-link').setAttribute('aria-current', videos ? 'false' : 'page');
+  document.getElementById('videos-link').setAttribute('aria-current', videos ? 'page' : 'false');
+  document.title = t().title;
+  if (videos) {
+    if (hash !== 'videos') game = hash;
+    render();
+  } else {
+    tournamentArchive.render(lang);
+  }
+}
+
 function setLang(l) {
   lang = I18N[l] ? l : 'en';
   document.documentElement.lang = lang;
-  document.title = t().title;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t()[el.dataset.i18n]; });
   document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
   try { localStorage.setItem('fpsg-lang', lang); } catch (e) {}
-  render();
+  showView();
 }
 
+window.addEventListener('hashchange', showView);
 document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
 let saved = null;
@@ -386,12 +406,13 @@ setLang(saved || 'en');
 fetch('videos.json?t=' + Date.now(), { cache: 'no-store' })
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
-    if (!d) throw new Error('no data');
+    if (!Array.isArray(d?.games)) throw new Error('no data');
     data = d;
-    render();
+    if (!document.getElementById('video-panel').hidden || data.games.some(g => '#' + g.key === location.hash)) showView();
   })
   .catch(() => {
-    document.getElementById('content').innerHTML = '<div class="empty">' + t().loadFail + '</div>';
+    videoError = true;
+    render();
   });
 </script>
 <script src="report-link.js" defer></script>

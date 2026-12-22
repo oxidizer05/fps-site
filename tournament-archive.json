@@ -1,0 +1,487 @@
+[
+  {
+    "id": "r6-mix-1",
+    "game": "r6",
+    "name": "R6F First Mix Tournament",
+    "start": "2019-05-11",
+    "end": "2019-05-12",
+    "platform": "PC",
+    "region": "EU",
+    "teams": 10,
+    "prizeRub": 10000,
+    "winner": "Traktori Team",
+    "second": "InFluence",
+    "places": ["Sandi"],
+    "score": "2–1",
+    "wiki": "R6F_First_Mix_Tournament_PC_EU_Online",
+    "video": "IUjoKlY7sIY"
+  },
+  {
+    "id": "r6-mix-2",
+    "game": "r6",
+    "name": "R6F Second Mix Tournament",
+    "start": "2019-08-24",
+    "end": "2019-09-21",
+    "platform": "PC",
+    "region": "EU",
+    "teams": 8,
+    "prizeRub": 10000,
+    "winner": "Traktori Team",
+    "second": "Shaolin Spiders",
+    "format": "single",
+    "places": [["NightAirplane", "Zyabls"], ["Black Moth", "FastBan", "RainbowTeam", "Zatôichi"]],
+    "score": "2–0",
+    "wiki": "R6F_Second_Mix_Tournament_PC_EU_Online",
+    "bracket": "https://challonge.com/R6F_Second_Mix_Tournament_PC_EU_Online",
+    "video": "VWw9oAQYQrs",
+    "posts": [
+      609
+    ]
+  },
+  {
+    "id": "r6-mix-ps4",
+    "game": "r6",
+    "name": "R6F Mix Tournament",
+    "start": "2019-10-26",
+    "end": "2019-11-03",
+    "platform": "PS4",
+    "region": "RU",
+    "winner": "Melissa",
+    "second": "Team Oblivion",
+    "teams": 6,
+    "format": "roundRobin",
+    "places": ["Urich Machines", "Elizard", "Deftones", "Wild Fruits"],
+    "matches": [
+      ["Deftones", "2–7", "Melissa"],
+      ["Urich Machines", "2–7", "Team Oblivion", "Border"],
+      ["Wild Fruits", "6–6", "Elizard"],
+      ["Team Oblivion", "6–6", "Wild Fruits"],
+      ["Elizard", "6–6", "Deftones"],
+      ["Melissa", "7–2", "Urich Machines"],
+      ["Elizard", "6–6", "Team Oblivion"],
+      ["Wild Fruits", "4–7", "Melissa", "Clubhouse"],
+      ["Deftones", "6–6", "Urich Machines"],
+      ["Urich Machines", "7–5", "Wild Fruits"],
+      ["Melissa", "6–6", "Elizard"],
+      ["Team Oblivion", "6–6", "Deftones"],
+      ["Elizard", "6–6", "Urich Machines"],
+      ["Deftones", "6–6", "Wild Fruits"],
+      ["Team Oblivion", "6–6", "Melissa"]
+    ],
+    "posts": [
+      568,
+      567,
+      534,
+      535
+    ],
+    "bracket": "https://challonge.com/wf9oclbz/standings",
+    "video": "6rGY4IRenis"
+  },
+  {
+    "id": "r6-first-female",
+    "game": "r6",
+    "name": "R6F First Female Tournament",
+    "start": "2019-12-14",
+    "end": "2019-12-15",
+    "platform": "PC",
+    "region": "EU",
+    "teams": 4,
+    "prizeRub": 10000,
+    "winner": "Endpoint",
+    "second": "Traktori Team",
+    "format": "double",
+    "places": ["Eternal Team", "FastBan"],
+    "score": "2–0",
+    "wiki": "R6F_First_Female_Tournament_PC_EU_Online",
+    "bracket": "https://challonge.com/woqy4a5c",
+    "video": "mvR5-0uZcB0",
+    "posts": [
+      615
+    ]
+  },
+  {
+    "id": "r6-second-female",
+    "game": "r6",
+    "name": "R6F Second Female Tournament",
+    "start": "2020-03-21",
+    "end": "2020-03-22",
+    "platform": "PC",
+    "region": "EU",
+    "teams": 6,
+    "prizeRub": 10000,
+    "winner": "Endpoint",
+    "second": "BeachGrills",
+    "format": "double",
+    "places": ["Raketi Team", "PG Esports Team"],
+    "score": "2–0",
+    "wiki": "R6F_Second_Female_Tournament_PC_EU_Online",
+    "bracket": "https://challonge.com/R6F_Second_Female_Tournament_PC_EU_Online",
+    "video": "hF81T_xKA8c"
+  },
+  {
+    "id": "r6-first-female-ps4",
+    "game": "r6",
+    "name": "R6F First Female Tournament",
+    "start": "2020-05-23",
+    "end": "2020-05-24",
+    "platform": "PS4",
+    "region": "RU",
+    "teams": 4,
+    "prizeRub": 5000,
+    "winner": "Eat My Pie",
+    "second": "Kumikho Team",
+    "format": "double",
+    "entryRegion": "EU",
+    "places": ["Good Noobs", "Death Ray"],
+    "score": "2–1",
+    "wiki": "R6F_First_Female_Tournament_PS4_RU_Online",
+    "bracket": "https://challonge.com/p27bil4e",
+    "video": "kRQRrJlX5gY"
+  },
+  {
+    "id": "r6-girls-vs-boys-ps4",
+    "game": "r6",
+    "name": "R6F Girls vs Boys ShowMatch",
+    "kind": "show",
+    "start": "2020-06-06",
+    "platform": "PS4",
+    "region": "RU",
+    "teams": 8,
+    "matches": [
+      [
+        "Good Noobs",
+        "4–7",
+        "Telepuziki",
+        "Clubhouse"
+      ],
+      [
+        "Eat My Pie",
+        "6–6",
+        "Beardsquad",
+        "Oregon"
+      ],
+      [
+        "Kumikho Team",
+        "5–7",
+        "Anprim Team",
+        "Villa"
+      ],
+      [
+        "KTNbch",
+        "5–7",
+        "Yanadi Team",
+        "Border"
+      ]
+    ],
+    "wiki": "R6F_Girls_vs_Boys_ShowMatch_PS4_RU_Online",
+    "video": "Hwwjj9qx7CY",
+    "posts": [
+      890
+    ]
+  },
+  {
+    "id": "r6-summer-reimei-2020",
+    "game": "r6",
+    "name": "R6F Summer Reimei 2020",
+    "start": "2020-07-18",
+    "end": "2020-07-19",
+    "platform": "PC",
+    "region": "CIS",
+    "teams": 4,
+    "prizeRub": 30000,
+    "winner": "Serenity",
+    "second": "BeachGrills",
+    "score": "3–1",
+    "format": "double",
+    "finalBo": 5,
+    "rosters": {
+      "Serenity": ["Asyaa", "TanyaLOA", "KatherineMeg", "kerrIIgan", "FoxTai1", "NoM.LS"],
+      "BeachGrills": ["mariek", "Qttoo", "Brave Babe", "Luna", "Kuroshiro"],
+      "GKA Team": ["Nastika", "K4rtink", "Adele", "Hela", "Lana"],
+      "GVPZD": ["gvozd888", "RAVITY", "Lucky-No", "Kateechka", "Dannrly"]
+    },
+    "schedule": [
+      ["2020-07-18", "13:30", "Serenity", "1–0", "GVPZD"],
+      ["2020-07-18", "14:00", "BeachGrills", "0–1", "GKA Team"],
+      ["2020-07-18", "15:00", "Serenity", "2–1", "GKA Team"],
+      ["2020-07-18", "15:30", "GVPZD", "0–1", "BeachGrills"],
+      ["2020-07-18", "20:30", "GKA Team", "0–2", "BeachGrills"],
+      ["2020-07-19", "14:00", "Serenity", "3–1", "BeachGrills"]
+    ],
+    "finalMaps": [["Clubhouse", "8–7"], ["Oregon", "4–7"], ["Kafe Dostoyevsky", "7–3"], ["Coastline", "7–5"]],
+    "places": [
+      "GKA Team",
+      "GVPZD"
+    ],
+    "awardsRub": [
+      10000,
+      10000,
+      5000,
+      5000
+    ],
+    "wiki": "R6F_Third_Female_Tournament_Summer_Reimei_2020_PC_RU_Online",
+    "bracket": "https://challonge.com/a9x61q4f",
+    "video": "h24na5yRBxY"
+  },
+  {
+    "id": "r6-event-mix-ps4",
+    "game": "r6",
+    "name": "R6F Event Mix Team",
+    "start": "2020-08-29",
+    "platform": "PS4",
+    "region": "RU",
+    "teams": 6,
+    "winner": "ShowTime Team",
+    "second": "Randy Team",
+    "format": "single",
+    "places": [["Eat My Pie & Guys", "Good Noobs 2.0"], ["Nightmers", "Fight Сlub"]],
+    "matches": [
+      ["ShowTime Team", "7–2", "Fight Сlub"],
+      ["Randy Team", "7–3", "Nightmers"],
+      ["Eat My Pie & Guys", "4–7", "ShowTime Team"],
+      ["Good Noobs 2.0", "2–7", "Randy Team"],
+      ["ShowTime Team", "7–0", "Randy Team", "Clubhouse"]
+    ],
+    "score": "7–0",
+    "map": "Clubhouse",
+    "wiki": "R6F_Event_Mix_Team_PS4_RU_Online",
+    "bracket": "https://challonge.com/wzu14mbd",
+    "video": "xArtDlyMi4Y",
+    "posts": [
+      1003
+    ]
+  },
+  {
+    "id": "r6-spring-2021",
+    "game": "r6",
+    "name": "R6F Spring 2021",
+    "start": "2021-03-20",
+    "end": "2021-04-03",
+    "platform": "PC",
+    "region": "CIS",
+    "teams": 6,
+    "prizeRub": 17500,
+    "winner": "Under Arrest",
+    "format": "groupsDouble",
+    "second": "1IQ",
+    "score": "3–0",
+    "places": ["No Stress", "Kiss Linkol'n"],
+    "awardsRub": [10000, 5000, 2500, 0],
+    "wiki": "R6F_Fourth_Female_Tournament_Spring_2021_PC_RU_Online",
+    "bracket": "https://challonge.com/r6femalespring2021",
+    "video": "EsDmgMEznUg",
+    "posts": [
+      2359
+    ]
+  },
+  {
+    "id": "r6-serious-game-1",
+    "game": "r6",
+    "name": "Serious Game #1",
+    "kind": "show",
+    "start": "2021-07-24",
+    "winner": "Amogus",
+    "versus": "Spartan Power",
+    "posts": [
+      3028
+    ],
+    "video": "eCZ4Kl2jQuQ",
+    "part2": "Ml8oEeTSLxU"
+  },
+  {
+    "id": "r6-lo-rank-1",
+    "game": "r6",
+    "name": "R6 Female Lo-Rank Tournament #1",
+    "start": "2021-10-16",
+    "end": "2021-10-17",
+    "teams": 6,
+    "platform": "PC",
+    "region": "CIS",
+    "format": "groupsSingle",
+    "finalBo": 5,
+    "winner": "Killer Rabbits",
+    "second": "Kapshcha",
+    "score": "3–0",
+    "bracket": "https://challonge.com/LoRankTournament1",
+    "posts": [
+      3600
+    ],
+    "video": "o3Qggibw0uY"
+  },
+  {
+    "id": "r6-winter-2021",
+    "game": "r6",
+    "name": "R6F Winter 2021",
+    "start": "2021-12-04",
+    "end": "2021-12-05",
+    "platform": "PC",
+    "region": "EU",
+    "teams": 3,
+    "winner": "Toxic Babes",
+    "format": "groupsSingle",
+    "finalBo": 5,
+    "second": "Blaze",
+    "score": "3–0",
+    "places": [
+      "Cheese Grills"
+    ],
+    "wiki": "R6F_Five_Female_Tournament_Winter_2021_PC_EU_Online",
+    "bracket": "https://challonge.com/R6FemaleWinter2021",
+    "posts": [
+      3913
+    ],
+    "video": "jLOcck-feGk"
+  },
+  {
+    "id": "r6-lo-rank-2",
+    "game": "r6",
+    "name": "R6 Female Lo-Rank Tournament #2",
+    "start": "2022-02-05",
+    "end": "2022-02-06",
+    "teams": 8,
+    "winner": "Arena Stars",
+    "second": "Dead Rose",
+    "places": ["Black Lotus", "Mrazi", ["41 SQUAD", "C.A.T."], ["Theory", "Uniporn"]],
+    "score": "3–1",
+    "format": "double",
+    "posts": [
+      4307,
+      4276
+    ],
+    "bracket": "https://challonge.com/LoRankTournament2"
+  },
+  {
+    "id": "r6-mini-mix-2023",
+    "game": "r6",
+    "name": "R6 Female Mini Mix Tournament",
+    "start": "2023-11-18",
+    "winner": "TALANTЫ",
+    "video": "lqrlK3WD3s8",
+    "posts": [
+      4671
+    ]
+  },
+  {
+    "id": "r6-girls-vs-boys-2024",
+    "game": "r6",
+    "name": "R6 Girls vs Boys Showmatch",
+    "kind": "show",
+    "start": "2024-02-04",
+    "video": "sFTKtxy0_R8"
+  },
+  {
+    "id": "cs2-zoomer-aug-2025",
+    "game": "cs2",
+    "name": "FPS Girls Bullet for Zoomer",
+    "nameRu": "FPS Girls «Пуля для зумера»",
+    "start": "2025-08-16",
+    "platform": "PC",
+    "winner": "Shadow Line",
+    "second": "Amaterasu",
+    "score": "1–0",
+    "mvp": "kkery",
+    "places": [
+      "Panda Style",
+      "Prokladki Team"
+    ],
+    "posts": [
+      4787
+    ],
+    "faceit": "1-5f5aebf8-6a43-4f55-bafb-c2fb4b440f59"
+  },
+  {
+    "id": "cs2-zoomer-sep-2025",
+    "game": "cs2",
+    "name": "FPS Girls Bullet for Zoomer",
+    "nameRu": "FPS Girls «Пуля для зумера»",
+    "start": "2025-09-27",
+    "end": "2025-09-28",
+    "platform": "PC",
+    "winner": "Requiem",
+    "second": "Valoris",
+    "score": "2–1",
+    "places": [
+      "Prokladki Team",
+      "WlNWlN Female"
+    ],
+    "posts": [
+      4794
+    ],
+    "faceit": "1-8af3cbb6-0a34-4066-8f12-e559562d0965"
+  },
+  {
+    "id": "cs2-zoomer-oct-2025",
+    "game": "cs2",
+    "name": "Bullet for Zoomer",
+    "nameRu": "«Пуля для зумера»",
+    "kind": "recap",
+    "start": "2025-10-11",
+    "end": "2025-10-12",
+    "video": "DDbZ3WNw814",
+    "posts": [
+      4840
+    ]
+  },
+  {
+    "id": "cs2-port-1v1",
+    "game": "cs2",
+    "name": "ПОРТ × FPS Girls 1×1",
+    "kind": "partner",
+    "start": "2025-11-22",
+    "platform": "PC",
+    "region": "RU",
+    "winner": "redzi",
+    "second": "morfink",
+    "places": [
+      "auresy",
+      "m0ntana666"
+    ],
+    "awardsRub": [
+      4000,
+      2500,
+      1500,
+      1000
+    ],
+    "posts": [
+      4815,
+      4810,
+      4809
+    ],
+    "bracket": "https://pvp.vkplay.ru/tournament/38634/"
+  },
+  {
+    "id": "cs2-serious-game-2025",
+    "game": "cs2",
+    "name": "Serious Game · FPS Girls Hub",
+    "kind": "show",
+    "start": "2025-11-30",
+    "winner": "team_avvilente",
+    "posts": [
+      4822
+    ]
+  },
+  {
+    "id": "cs2-2v2-dec-2025",
+    "game": "cs2",
+    "name": "FPS Girls 2×2",
+    "start": "2025-12-13",
+    "platform": "PC",
+    "region": "EU",
+    "winner": "Averona & Stormy",
+    "posts": [
+      4829,
+      4828,
+      4825
+    ]
+  },
+  {
+    "id": "cs2-lerkissao-2v2",
+    "game": "cs2",
+    "name": "lerkissao 2×2",
+    "nameRu": "2×2 от lerkissao",
+    "kind": "partner",
+    "start": "2025-12-20",
+    "support": "FASTCUP × FPS Girls",
+    "video": "ky2Cp17jhZQ"
+  }
+]
