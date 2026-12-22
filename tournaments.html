@@ -216,7 +216,7 @@ body::before {
   <header class="header">
     <div class="header-links">
       <a class="home-link" href="index.html">← <span data-i18n="home">Home</span></a>
-      <a class="home-link" href="https://liquipedia.net/rainbowsix/User:R6Female/FPS_Girls" target="_blank" rel="noopener" aria-label="FPS Girls · Liquipedia Rainbow Six">Liquipedia ↗</a>
+      <a class="home-link" id="wiki-link" href="https://liquipedia.net/rainbowsix/User:R6Female/FPS_Girls" target="_blank" rel="noopener" aria-label="FPS Girls · Liquipedia Rainbow Six">Liquipedia ↗</a>
     </div>
     <div class="lang-switch">
       <button class="lang-btn active" type="button" data-lang="en">EN</button>
@@ -382,6 +382,17 @@ function render() {
   content.innerHTML = blocks || '<div class="empty">' + t().empty + '</div>';
 }
 
+const wikiLink = document.getElementById('wiki-link');
+const r6Wiki = wikiLink.href;
+function setWikiLink(cs2) {
+  wikiLink.href = cs2 ? 'https://liquipedia.net/counterstrike/User:R6Female/FPS_Girls' : r6Wiki;
+  wikiLink.title = cs2 ? 'FPS Girls · Liquipedia Counter-Strike 2' : 'FPS Girls · Liquipedia Rainbow Six';
+  wikiLink.setAttribute('aria-label', wikiLink.title);
+}
+
+// Changing the game filter uses history.replaceState, which skips hashchange.
+document.getElementById('filter-game').addEventListener('change', e => setWikiLink(e.target.value === 'cs2'));
+
 function showView() {
   const hash = location.hash.slice(1);
   const videos = hash === 'videos' || hash === 'cs2' || hash === 'r6' ||
@@ -394,11 +405,20 @@ function showView() {
   if (videos) {
     if (hash !== 'videos') game = hash;
     render();
-  } else if (typeof tournamentArchive !== 'undefined') {
-    tournamentArchive.render(lang);
+    setWikiLink(game === 'cs2');
   } else {
-    document.getElementById('archive-filters').hidden = true;
-    document.getElementById('results').textContent = t().archiveFail;
+    // Permanent event IDs start with the game key, even before the archive loads.
+    const [view, query] = hash.split('?');
+    const isCS2 = view.startsWith('event/')
+      ? view.startsWith('event/cs2-')
+      : new URLSearchParams(query).get('game') === 'cs2';
+    setWikiLink(isCS2);
+    if (typeof tournamentArchive !== 'undefined') {
+      tournamentArchive.render(lang);
+    } else {
+      document.getElementById('archive-filters').hidden = true;
+      document.getElementById('results').textContent = t().archiveFail;
+    }
   }
 }
 
