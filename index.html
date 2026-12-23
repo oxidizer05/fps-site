@@ -516,6 +516,7 @@ a.feature:hover .feature-go, button.feature:hover .feature-go { color: var(--acc
     padding: 18px 16px;
   }
   .feature:last-child { border: 1px solid var(--border); }
+  .feature.streamers { grid-column: 1 / -1; }
   .feature-text { font-size: 13px; }
   .hub-photo { padding: 30px 48px 0; }
   /* На широком экране кнопки идут в ряд — так весь главный блок помещается
@@ -603,6 +604,15 @@ a.feature:hover .feature-go, button.feature:hover .feature-go { color: var(--acc
 
   <!-- Features (ниже кнопок: до них не должно быть прокрутки) -->
   <section class="features" id="features-anchor">
+    <a class="feature streamers" href="streamers.html">
+      <div class="feature-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="14" rx="3"/><path d="M9 21h6M6 10v2m4-5v8m4-6v4m4-3v2"/>
+        </svg>
+      </div>
+      <div class="feature-text" data-i18n="streamers">Women on Twitch · Rankings by game</div>
+      <span class="feature-go">→</span>
+    </a>
     <a class="feature" href="tournaments.html">
       <div class="feature-icon">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -739,6 +749,7 @@ const I18N = {
     feat2: "Find players for women's teams",
     feat3: 'Support the tournament',
     feat4: 'Interviews on Twitch',
+    streamers: 'Women on Twitch · Rankings by game',
     sheetTitle: 'Which game are you looking for?',
     sheetNote: 'Game chats are private. Via Discord, the bot sends you the link once your girl verification is approved.',
     sheetOr: 'or',
@@ -760,6 +771,7 @@ const I18N = {
     feat2: 'Поиск игроков в женские команды',
     feat3: 'Поддержать турнир',
     feat4: 'Интервью на Twitch',
+    streamers: 'Рейтинг стримерш Twitch по играм',
     sheetTitle: 'По какой игре ищешь?',
     sheetNote: 'Чаты по играм закрытые. Через Discord ссылку пришлёт бот, когда подтвердят верификацию девушки.',
     sheetOr: 'или',

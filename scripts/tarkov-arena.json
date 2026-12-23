@@ -1,0 +1,27 @@
+{
+  "category": "380978759",
+  "channels": [
+    {
+      "name": "LexyKayyy",
+      "language": "en",
+      "report": { "date": "2026-12-23", "hours": 64.1, "streams": 16 }
+    },
+    {
+      "name": "Judi_game",
+      "language": "ru",
+      "report": { "date": "2026-12-23", "hours": 20.3, "streams": 4 }
+    },
+    {
+      "name": "LizaMilande",
+      "language": "ru",
+      "chapters": [
+        { "date": "2026-12-06", "vod": "2951339225", "start": 0, "end": 4694 },
+        { "date": "2026-12-07", "vod": "2951849287", "start": 7283, "end": 9273 }
+      ]
+    },
+    { "name": "itsQueenQ", "language": "en", "streamDate": "2026-11-14" },
+    { "name": "SteffieDawn", "language": "en", "streamDate": "2026-11-07" },
+    { "name": "BailiBytes", "language": "en", "streamDate": "2026-11-03" },
+    { "name": "BlitzerGirl", "language": "en", "streamDate": "2026-10-03" }
+  ]
+}

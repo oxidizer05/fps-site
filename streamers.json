@@ -1,0 +1,651 @@
+{
+  "checked": "2026-12-23T17:57:17+00:00",
+  "days": 30,
+  "channels": 93,
+  "rows": [
+    {
+      "game": "r6",
+      "login": "alicia",
+      "name": "Alicia",
+      "language": "en",
+      "minutes": 3672,
+      "viewers": 314.4
+    },
+    {
+      "game": "apex",
+      "login": "alicia",
+      "name": "Alicia",
+      "language": "en",
+      "minutes": 681,
+      "viewers": 130.5
+    },
+    {
+      "game": "cs2",
+      "login": "angelkacs",
+      "name": "angelkacs",
+      "language": "pl",
+      "minutes": 3813,
+      "viewers": 564.7
+    },
+    {
+      "game": "apex",
+      "login": "apricot",
+      "name": "Apricot",
+      "language": "en",
+      "minutes": 559,
+      "viewers": 1400.0
+    },
+    {
+      "game": "cs2",
+      "login": "bonmatti",
+      "name": "bonmatti",
+      "language": "es",
+      "minutes": 3363,
+      "viewers": 900.4
+    },
+    {
+      "game": "apex",
+      "login": "bubblegum",
+      "name": "Bubblegum",
+      "language": "de",
+      "minutes": 10746,
+      "viewers": 292.8
+    },
+    {
+      "game": "cs2",
+      "login": "by_owl",
+      "name": "by_Owl",
+      "language": "ru",
+      "minutes": 535,
+      "viewers": 2000.0
+    },
+    {
+      "game": "cs2",
+      "login": "carms",
+      "name": "Carms",
+      "language": "en",
+      "minutes": 706,
+      "viewers": 1400.0
+    },
+    {
+      "game": "apex",
+      "login": "claraatwork",
+      "name": "claraatwork",
+      "language": "en",
+      "minutes": 4970,
+      "viewers": 387.8
+    },
+    {
+      "game": "cs2",
+      "login": "dianarice",
+      "name": "dianarice",
+      "language": "ru",
+      "minutes": 2495,
+      "viewers": 1000.0
+    },
+    {
+      "game": "cs2",
+      "login": "didishkatv",
+      "name": "DidishkaTV",
+      "language": "ru",
+      "minutes": 2819,
+      "viewers": 750.0
+    },
+    {
+      "game": "apex",
+      "login": "emaerya",
+      "name": "Emaerya",
+      "language": "en",
+      "minutes": 6640,
+      "viewers": 204.9
+    },
+    {
+      "game": "valorant",
+      "login": "emiru",
+      "name": "Emiru",
+      "language": "en",
+      "minutes": 289,
+      "viewers": 10000.0
+    },
+    {
+      "game": "apex",
+      "login": "fairyfaya",
+      "name": "FairyFaya",
+      "language": "en",
+      "minutes": 8612,
+      "viewers": 74.3
+    },
+    {
+      "game": "r6",
+      "login": "fastanne",
+      "name": "FastAnne",
+      "language": "en",
+      "minutes": 3018,
+      "viewers": 174.1
+    },
+    {
+      "game": "valorant",
+      "login": "florescent",
+      "name": "florescent",
+      "language": "en",
+      "minutes": 4511,
+      "viewers": 1700.0
+    },
+    {
+      "game": "apex",
+      "login": "guhrl",
+      "name": "GuhRL",
+      "language": "en",
+      "minutes": 5119,
+      "viewers": 104.3
+    },
+    {
+      "game": "cs2",
+      "login": "janichka",
+      "name": "Janichka",
+      "language": "ru",
+      "minutes": 6050,
+      "viewers": 270.6
+    },
+    {
+      "game": "r6",
+      "login": "jilooziris",
+      "name": "JiloOziris",
+      "language": "fr",
+      "minutes": 875,
+      "viewers": 60.1
+    },
+    {
+      "game": "cs2",
+      "login": "justfoxii",
+      "name": "justfoxii",
+      "language": "en",
+      "minutes": 1148,
+      "viewers": 771.4
+    },
+    {
+      "game": "r6",
+      "login": "kitty_r6",
+      "name": "Kitty_R6",
+      "language": "fr",
+      "minutes": 2976,
+      "viewers": 159.8
+    },
+    {
+      "game": "valorant",
+      "login": "kyedae",
+      "name": "Kyedae",
+      "language": "en",
+      "minutes": 8886,
+      "viewers": 3100.0
+    },
+    {
+      "game": "apex",
+      "login": "lululuvely",
+      "name": "LuluLuvely",
+      "language": "en",
+      "minutes": 2309,
+      "viewers": 927.4
+    },
+    {
+      "game": "cs2",
+      "login": "morphilina",
+      "name": "morphilina",
+      "language": "ru",
+      "minutes": 671,
+      "viewers": 1700.0
+    },
+    {
+      "game": "r6",
+      "login": "psypho",
+      "name": "PsyPho",
+      "language": "en",
+      "minutes": 3846,
+      "viewers": 224.9
+    },
+    {
+      "game": "r6",
+      "login": "pxppy",
+      "name": "Pxppy",
+      "language": "en",
+      "minutes": 4808,
+      "viewers": 272.3
+    },
+    {
+      "game": "valorant",
+      "login": "pxppy",
+      "name": "Pxppy",
+      "language": "en",
+      "minutes": 420,
+      "viewers": 246.9
+    },
+    {
+      "game": "r6",
+      "login": "sandrakaz",
+      "name": "SandraKaz",
+      "language": "en",
+      "minutes": 2856,
+      "viewers": 90.2
+    },
+    {
+      "game": "r6",
+      "login": "senapsn",
+      "name": "SENAPSN",
+      "language": "de",
+      "minutes": 2937,
+      "viewers": 84.3
+    },
+    {
+      "game": "apex",
+      "login": "snowxred",
+      "name": "snowxred",
+      "language": "en",
+      "minutes": 4504,
+      "viewers": 105.3
+    },
+    {
+      "game": "cs2",
+      "login": "sweektw",
+      "name": "sweektw",
+      "language": "ru",
+      "minutes": 1687,
+      "viewers": 711.3
+    },
+    {
+      "game": "apex",
+      "login": "tiffajessi",
+      "name": "TiffaJessi",
+      "language": "en",
+      "minutes": 8150,
+      "viewers": 177.7
+    },
+    {
+      "game": "apex",
+      "login": "tiltedwinnie",
+      "name": "tiltedwinnie",
+      "language": "en",
+      "minutes": 10778,
+      "viewers": 189.2
+    },
+    {
+      "game": "r6",
+      "login": "titaniumrolo",
+      "name": "TitaniumRolo",
+      "language": "en",
+      "minutes": 2774,
+      "viewers": 54.8
+    },
+    {
+      "game": "cs2",
+      "login": "tynkaa",
+      "name": "Tynkaa",
+      "language": "cs",
+      "minutes": 5424,
+      "viewers": 356.6
+    },
+    {
+      "game": "cs2",
+      "login": "uraniumrr",
+      "name": "uraniumrr",
+      "language": "ru",
+      "minutes": 355,
+      "viewers": 1300.0
+    },
+    {
+      "game": "valorant",
+      "login": "valkyrae",
+      "name": "Valkyrae",
+      "language": "en",
+      "minutes": 5001,
+      "viewers": 4900.0
+    },
+    {
+      "game": "r6",
+      "login": "viperous",
+      "name": "Viperous",
+      "language": "en",
+      "minutes": 600,
+      "viewers": 200.4
+    },
+    {
+      "game": "cs2",
+      "login": "viperous",
+      "name": "Viperous",
+      "language": "en",
+      "minutes": 180,
+      "viewers": 213.0
+    },
+    {
+      "game": "cs2",
+      "login": "wishyvt",
+      "name": "WishyVT",
+      "language": "en",
+      "minutes": 186,
+      "viewers": 158.8
+    },
+    {
+      "game": "r6",
+      "login": "yazzd",
+      "name": "YazzD",
+      "language": "en",
+      "minutes": 3720,
+      "viewers": 55.3
+    },
+    {
+      "game": "valorant",
+      "login": "yinsu",
+      "name": "Yinsu",
+      "language": "en",
+      "minutes": 5590,
+      "viewers": 1700.0
+    },
+    {
+      "login": "lexykayyy",
+      "name": "LexyKayyy",
+      "language": "en",
+      "game": "tarkov",
+      "minutes": 3846,
+      "viewers": null,
+      "source": "whenwipe",
+      "streams": 16
+    },
+    {
+      "login": "judi_game",
+      "name": "Judi_game",
+      "language": "ru",
+      "game": "tarkov",
+      "minutes": 1218,
+      "viewers": null,
+      "source": "whenwipe",
+      "streams": 4
+    },
+    {
+      "login": "lizamilande",
+      "name": "LizaMilande",
+      "language": "ru",
+      "game": "tarkov",
+      "minutes": 111,
+      "viewers": null,
+      "source": "twitchvods",
+      "videos": {
+        "2951339225": "2026-12-06",
+        "2951849287": "2026-12-07"
+      }
+    },
+    {
+      "game": "r6",
+      "login": "annabalmont",
+      "name": "Anna Balmont",
+      "community": true,
+      "language": "ru",
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "anna_i_maslo",
+      "name": "Anna_i_Maslo",
+      "community": true,
+      "language": "ru",
+      "minutes": 50,
+      "viewers": null,
+      "source": "ttvgirls",
+      "recordings": 2
+    },
+    {
+      "game": "r6",
+      "login": "asya_uwu",
+      "name": "asya_uwu",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "bravebabe",
+      "name": "bravebabe",
+      "community": true,
+      "language": "ru",
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "divafutu",
+      "name": "DivaFutu",
+      "community": true,
+      "language": "ru",
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "elly_nell",
+      "name": "ellynelltell",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "foxtail_6",
+      "name": "FoxTail",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "h_e_l_a_",
+      "name": "H.E.L.A.",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "katherinemeg",
+      "name": "katherinemeg",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "kerrllgan",
+      "name": "kerriigan",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "lana_rqc",
+      "name": "Lana.rqc",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "lanaredrum",
+      "name": "lanaredrum",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "limina1ity",
+      "name": "Liminality",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "littled1ablo",
+      "name": "LittleD1ablo",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "mariek_",
+      "name": "mariek",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "satoshy94",
+      "name": "Satoshy",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "septapi",
+      "name": "Septa",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "sta__sya",
+      "name": "Stasiya",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "pro_stasya",
+      "name": "Stasya",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "tanyaloa",
+      "name": "tanyaloa",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "themariarusse",
+      "name": "themariarusse",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "this_is_mypka",
+      "name": "this is mypka",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "toma_t0s",
+      "name": "toma_t0s",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "toribeer",
+      "name": "Tori.Beer",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "youkogami",
+      "name": "Try.Batten",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "violencetta",
+      "name": "violencetta",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    },
+    {
+      "game": "r6",
+      "login": "zhva",
+      "name": "zhva",
+      "community": true,
+      "language": null,
+      "minutes": null,
+      "viewers": null
+    }
+  ],
+  "arenaHistory": [
+    {
+      "login": "itsqueenq",
+      "name": "itsQueenQ",
+      "language": "en",
+      "date": "2026-11-14",
+      "source": "whenwipe"
+    },
+    {
+      "login": "steffiedawn",
+      "name": "SteffieDawn",
+      "language": "en",
+      "date": "2026-11-07",
+      "source": "whenwipe"
+    },
+    {
+      "login": "bailibytes",
+      "name": "BailiBytes",
+      "language": "en",
+      "date": "2026-11-03",
+      "source": "whenwipe"
+    },
+    {
+      "login": "blitzergirl",
+      "name": "BlitzerGirl",
+      "language": "en",
+      "date": "2026-10-03",
+      "source": "whenwipe"
+    }
+  ]
+}

@@ -1,3 +1,13 @@
+# Рейтинг стримерш Twitch — 23.12.2026
+
+Владелец согласовал публикацию [рейтинга](https://fpsgirls.com/streamers.html) на fpsgirls.com. На него ведут ссылки с главной, из рейтинга FACEIT и из раздела Liquipedia. Интерфейс на русском и английском. По умолчанию сравниваем время эфира в категории Twitch за 30 дней.
+
+- CS2 — 14 каналов с учтённым временем, VALORANT — 6, Apex Legends — 11.
+- [Rainbow Six Siege](https://fpsgirls.com/streamers.html?game=r6) — 38 каналов, из них 12 с данными за период. [Фильтр R6 Female](https://fpsgirls.com/streamers.html?game=r6&group=community) показывает всех 27 стримерш из истории сообщества. Старая ссылка с `?view=archive` включает этот фильтр. Поиск работает по нику и логину Twitch.
+- [Tarkov Arena](https://fpsgirls.com/streamers.html?game=tarkov) — три канала с данными за период, ещё четыре в архиве этой игры. Часы в основной игре исключены.
+
+Сборщик проверяет 93 логина. Перед следующим обновлением вручную сверить сведения R6 и Arena по [инструкции](STREAMERS.md). Старые месячные оценки при пересборке не переносятся. Расписание для стримерш не включено. Проверены интерфейсы пяти игр на восьми ширинах от 320 до 1366 пикселей, все 27 логинов R6 Female, поиск и сортировка.
+
 # Архив турниров FPS Girls — 22.12.2026
 
 - Владелец согласовал [подстраницу Counter-Strike](https://liquipedia.net/counterstrike/User:R6Female/FPS_Girls), взаимные ссылки с [Rainbow Six](https://liquipedia.net/rainbowsix/User:R6Female/FPS_Girls#Links) и переходы с сайта. Опубликованы версии 3483376 и 908988 соответственно. Кнопка Liquipedia в архиве ведёт на Counter-Strike для фильтра CS2, отчётов CS2 и вкладки видео CS2. Для общей выдачи и R6 сохранена ссылка на Rainbow Six.

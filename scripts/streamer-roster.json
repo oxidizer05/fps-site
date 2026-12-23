@@ -1,0 +1,114 @@
+[
+  {
+    "source": "https://streamscharts.com/channels?game=counter-strike&platform=twitch&type=female",
+    "channels": [
+      "bonmatti",
+      "dianarice",
+      "angelkacs",
+      "carms",
+      "sweektw",
+      "janichka",
+      "didishkatv",
+      "by_owl",
+      "tynkaa",
+      "morphilina",
+      "uraniumrr",
+      "justfoxii"
+    ]
+  },
+  {
+    "source": "https://streamscharts.com/channels?game=rainbow-six-siege&type=female",
+    "channels": [
+      "fastanne",
+      "pxppy",
+      "psypho",
+      "alicia",
+      "kitty_r6",
+      "sandrakaz",
+      "viperous",
+      "jilooziris",
+      "senapsn",
+      "yazzd",
+      "titaniumrolo"
+    ]
+  },
+  {
+    "source": "https://streamscharts.com/channels?game=valorant&platform=twitch&type=female",
+    "channels": [
+      "emiru",
+      "florescent",
+      "valkyrae",
+      "kyedae",
+      "yinsu",
+      "qoqsik"
+    ]
+  },
+  {
+    "source": "https://streamscharts.com/channels?game=apex-legends&platform=twitch&type=female",
+    "channels": [
+      "apricot",
+      "bubblegum",
+      "lululuvely",
+      "claraatwork",
+      "tiltedwinnie",
+      "tiffajessi",
+      "emaerya",
+      "guhrl",
+      "fairyfaya",
+      "snowxred"
+    ]
+  },
+  {
+    "source": "https://streamscharts.com/channels?game=escape-from-tarkov-arena&type=female",
+    "channels": [
+      "itsqueenq"
+    ]
+  },
+  {
+    "source": "scripts/tarkov-arena.json",
+    "channels": [
+      "judi_game",
+      "lizamilande",
+      "steffiedawn"
+    ]
+  },
+  {
+    "source": "https://whenwipe.com/true-believer/lexykayyy",
+    "manual": true,
+    "channels": [
+      "lexykayyy"
+    ]
+  },
+  {
+    "source": "LIQUIPEDIA.md#tarkov-arena",
+    "channels": [
+      "gingy",
+      "mzdunk",
+      "endra",
+      "schmoopnugget",
+      "blueberrygabi",
+      "tayz",
+      "notoriouspdx",
+      "jvuggy",
+      "blitzergirl",
+      "bailibytes",
+      "katgunn"
+    ]
+  },
+  {
+    "source": "https://streamscharts.com/channels?game=escape-from-tarkov&platform=twitch&type=female",
+    "channels": [
+      "scining",
+      "bemma",
+      "ta_samaya_lera",
+      "fiolochka",
+      "train__",
+      "fpsmagda",
+      "maykibriki",
+      "roargy",
+      "nyxia",
+      "wishyvt",
+      "awildkitsune"
+    ]
+  }
+]

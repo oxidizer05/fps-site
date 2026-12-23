@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e12">
+  <title>Women on Twitch — FPS Girls</title>
+  <meta name="description" content="Find women streaming CS2, Rainbow Six Siege, VALORANT, Apex Legends and Tarkov Arena on Twitch. Explore airtime and average viewers by game.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="liquipedia.css?v=r6-archive">
+  <link rel="stylesheet" href="streamers.css">
+  <script defer src="streamers.js"></script>
+  <script defer src="report-link.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="topbar">
+        <a class="home" href="index.html"><img src="assets/logo.jpg" alt="" width="34" height="34">FPS Girls</a>
+        <div class="language" role="group" aria-label="Language / Язык">
+          <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">RU</button>
+        </div>
+      </div>
+      <div class="intro">
+        <div>
+          <h1 data-i18n="title">Women on Twitch</h1>
+          <p data-i18n="intro">Explore the FPS Girls selection by airtime in each game.</p>
+        </div>
+        <div class="signal" aria-hidden="true"></div>
+      </div>
+      <nav class="stats-nav" aria-label="FPS Girls">
+        <a href="leaderboard.html" data-i18n="faceit">FACEIT ranking</a>
+        <a href="liquipedia.html" data-i18n="events">Tournament scene · Liquipedia</a>
+        <a href="streamers.html" aria-current="page" data-i18n="here">Streamers</a>
+      </nav>
+    </header>
+    <main class="content">
+      <nav class="game-nav" aria-label="Games / Игры">
+        <a href="?game=cs2" data-game="cs2">CS2</a>
+        <a href="?game=r6" data-game="r6">Rainbow Six Siege</a>
+        <a href="?game=valorant" data-game="valorant">VALORANT</a>
+        <a href="?game=apex" data-game="apex">Apex Legends</a>
+        <a href="?game=tarkov" data-game="tarkov">Tarkov Arena</a>
+      </nav>
+      <noscript>Enable JavaScript to view rankings. Для рейтинга нужен JavaScript.</noscript>
+      <div id="r6-groups" class="platform-switch" hidden role="group" aria-label="Каналы Rainbow Six Siege / Siege channels">
+        <button type="button" data-r6="all" aria-pressed="true"></button>
+        <button type="button" data-r6="active" aria-pressed="false"></button>
+        <button type="button" data-r6="community" aria-pressed="false"></button>
+      </div>
+      <div id="controls" class="filters" hidden>
+        <label id="sort-label"><span data-i18n="sort">Rank by</span>
+          <select id="sort">
+            <option value="minutes" data-i18n="activity">Activity · airtime</option>
+            <option value="viewers" data-i18n="viewers">Average viewers</option>
+          </select>
+        </label>
+        <label id="activity-label" hidden><span data-i18n="status">Activity</span>
+          <select id="activity">
+            <option value="" data-i18n="allChannels">All channels</option>
+            <option value="regular" data-i18n="regularFilter">Regular · 10+ h</option>
+            <option value="occasional" data-i18n="occasionalFilter">Occasional · under 10 h</option>
+            <option value="history" data-i18n="arenaHistory">Arena archive</option>
+          </select>
+        </label>
+        <label><span data-i18n="language">Stream language</span><select id="language"></select></label>
+        <label class="channel-search"><span data-i18n="channel">Channel</span><input id="search" type="search" autocomplete="off" maxlength="40"></label>
+      </div>
+      <div class="summary">
+        <span role="status" id="results"></span>
+        <span id="period"></span>
+      </div>
+      <button type="button" id="community-match" hidden></button>
+      <p id="outdated" role="status" hidden data-i18n="outdated"></p>
+      <div id="empty" hidden>
+        <h2 id="problem"></h2>
+        <p id="explanation"></p>
+        <button type="button" id="reset" data-i18n="clear">Clear filters</button>
+        <a target="_blank" rel="noopener noreferrer" id="category" data-i18n="openGame">View category on Twitch ↗</a>
+      </div>
+      <table hidden id="ranking" aria-describedby="period">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col" data-i18n="channel">Channel</th>
+            <th scope="col" id="minutes-heading" data-i18n="minutes">Airtime</th>
+            <th scope="col" id="viewers-heading" data-i18n="viewers">Average viewers</th>
+          </tr>
+        </thead>
+        <tbody id="channels"></tbody>
+      </table>
+      <section id="arena-history" hidden aria-labelledby="arena-title">
+        <h2 id="arena-title" data-i18n="arenaHistory">Arena archive</h2>
+        <p data-i18n="historyIntro"></p>
+        <ul id="arena-list"></ul>
+      </section>
+      <footer>
+        <p id="rank-note" data-i18n="note"></p>
+        <details>
+          <summary data-i18n="method">How we rank streamers</summary>
+          <p data-i18n="criteria"></p>
+          <p data-i18n="coverage"></p>
+          <p id="arena-method" data-i18n="arenaMethod" hidden></p>
+          <a id="standard-method" href="https://www.streamablecharts.com/methodology" target="_blank" rel="noopener noreferrer" data-i18n="source">Streamable Charts methodology ↗</a>
+        </details>
+        <a href="report.html" data-report-link>Report a problem</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
