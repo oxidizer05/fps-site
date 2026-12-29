@@ -353,6 +353,8 @@ function render() {
 const updateAudience = (() => {
   const panel = byId('r6-audience');
   const counts = byId('r6-counts');
+  // An older copy of streamers.html can still be cached during a Pages rollout.
+  if (!panel || !counts) return () => {};
   let latest = null, attempted = false, busy = false, due = 0;
   function draw() {
     const copy = COPY[lang];
