@@ -9,8 +9,8 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="liquipedia.css?v=r6-archive">
-  <link rel="stylesheet" href="streamers.css">
-  <script defer src="streamers.js"></script>
+  <link rel="stylesheet" href="streamers.css?v=r6-audience">
+  <script defer src="streamers.js?v=r6-audience"></script>
   <script defer src="report-link.js"></script>
 </head>
 <body>
@@ -45,6 +45,20 @@
         <a href="?game=tarkov" data-game="tarkov">Tarkov Arena</a>
       </nav>
       <noscript>Enable JavaScript to view rankings. Для рейтинга нужен JavaScript.</noscript>
+      <section id="r6-audience" aria-labelledby="audience-heading" hidden>
+        <h2 id="audience-heading" data-i18n="pulseTitle"></h2>
+        <dl id="r6-counts"></dl>
+        <details>
+          <summary data-i18n="pulseMore"></summary>
+          <p data-i18n="pulseSources"></p>
+          <p data-i18n="pulseObs"></p>
+          <nav aria-label="OBS · Rainbow Six Siege">
+            <a href="https://fps-girls-discord-bot-production.up.railway.app/r6/obs" target="_blank" rel="noopener noreferrer" data-i18n="pulseLink"></a>
+            <a href="https://fps-girls-discord-bot-production.up.railway.app/r6/obs#quiz" target="_blank" rel="noopener noreferrer" data-i18n="quizLink"></a>
+            <a href="https://arenyze.com/" target="_blank" rel="noopener noreferrer">Arenyze ↗</a>
+          </nav>
+        </details>
+      </section>
       <div id="r6-groups" class="platform-switch" hidden role="group" aria-label="Каналы Rainbow Six Siege / Siege channels">
         <button type="button" data-r6="all" aria-pressed="true"></button>
         <button type="button" data-r6="active" aria-pressed="false"></button>

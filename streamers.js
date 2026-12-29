@@ -2,6 +2,13 @@
 
 const COPY = {
   ru: {
+    pulseTitle: 'Аудитория Rainbow Six Siege',
+    pulseLabels: ['Игроки Steam', 'Ubisoft Connect', 'Зрители Twitch', 'Каналы Twitch'],
+    pulseWait: 'Загрузка…', pulseEmpty: 'Нет свежих данных', pulseZone: 'мск',
+    pulseMore: 'Откуда данные и как добавить виджет в OBS',
+    pulseSources: 'Valve считает игроков Steam. ≈ обозначает оценку Arenyze для Ubisoft Connect. Складывать их нельзя. Данные Twitch от Arenyze охватывают всю категорию R6. У каждого показателя указано время замера.',
+    pulseObs: 'Скопируй ссылку на виджет в источник «Браузер» размером 760 × 168. Для личной статистики за эфир введи /r6 stream в Discord FPS Girls. Свою ссылку держи в секрете.',
+    pulseLink: 'Виджет аудитории ↗', quizLink: 'Викторина R6 ↗',
     title: 'Рейтинг стримерш',
     intro: 'Подборка FPS Girls на Twitch. Считаем время эфира в выбранной игре за 30 дней.',
     faceit: 'Рейтинг FACEIT', events: 'Турниры · Liquipedia', here: 'Стримерши',
@@ -38,6 +45,13 @@ const COPY = {
     failed: 'Не удалось загрузить статистику', retry: 'Обнови страницу позже.', openGame: 'Категория на Twitch ↗',
   },
   en: {
+    pulseTitle: 'Rainbow Six Siege audience',
+    pulseLabels: ['Steam players', 'Ubisoft Connect', 'Twitch viewers', 'Twitch channels'],
+    pulseWait: 'Loading…', pulseEmpty: 'No recent data', pulseZone: 'MSK',
+    pulseMore: 'Data sources and OBS setup',
+    pulseSources: 'Valve counts Steam players. ≈ indicates the Arenyze estimate for Ubisoft Connect. The counts can overlap. Twitch figures from Arenyze cover the entire R6 category. Each figure has its own timestamp.',
+    pulseObs: 'Copy a widget link into a 760 × 168 Browser Source. For personal stream stats, run /r6 stream in the FPS Girls Discord. Keep your personal link private. The widgets are in Russian.',
+    pulseLink: 'Audience widget ↗', quizLink: 'R6 quiz ↗',
     title: 'Women on Twitch',
     intro: 'The FPS Girls selection, ranked by time streamed in each game over 30 days.',
     faceit: 'FACEIT ranking', events: 'Tournaments · Liquipedia', here: 'Streamers',
@@ -335,7 +349,61 @@ function render() {
   byId('channels').replaceChildren(...filtered.map(row => channelRow(row, max, mode)));
 }
 
+// The game-wide counters have their own clock and never affect the 30-day rankings.
+const updateAudience = (() => {
+  const panel = byId('r6-audience');
+  const counts = byId('r6-counts');
+  let latest = null, attempted = false, busy = false, due = 0;
+  function draw() {
+    const copy = COPY[lang];
+    const locale = lang === 'ru' ? 'ru-RU' : 'en-GB';
+    const clock = new Intl.DateTimeFormat(locale, {timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit'});
+    const now = Date.now();
+    const stats = [
+      [latest?.steam, 'count', 15], [latest?.ubisoft, 'estimate', 90],
+      [latest?.twitch, 'viewers', 45], [latest?.twitch, 'channels', 45]
+    ];
+    counts.replaceChildren(...stats.map(([source, field, ttl], i) => {
+      const value = source?.[field], time = source?.time;
+      const ok = Number.isSafeInteger(value) && value >= 0 && Number.isSafeInteger(time)
+        && time >= now - ttl * 60000 && time <= now + 60000;
+      const block = document.createElement('div');
+      const label = document.createElement('dt');
+      const number = document.createElement('dd');
+      const stamp = document.createElement('dd');
+      label.textContent = copy.pulseLabels[i];
+      number.textContent = ok ? (field === 'estimate' ? '≈ ' : '') + value.toLocaleString(locale) : '—';
+      stamp.textContent = ok ? clock.format(time) + ' ' + copy.pulseZone : attempted ? copy.pulseEmpty : copy.pulseWait;
+      block.append(label, number, stamp);
+      return block;
+    }));
+  }
+  async function update() {
+    panel.hidden = game !== 'r6';
+    if (panel.hidden) return;
+    draw();
+    if (busy || document.hidden || Date.now() < due) return;
+    busy = true;
+    try {
+      const response = await fetch('https://fps-girls-discord-bot-production.up.railway.app/api/r6/audience', {
+        credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12000)
+      });
+      if (response.ok) latest = await response.json();
+    } catch { /* Keep the original timestamps, then hide stale values. */ }
+    finally {
+      attempted = true;
+      busy = false;
+      due = Date.now() + 55000;
+      if (!panel.hidden) draw();
+    }
+  }
+  document.addEventListener('visibilitychange', update);
+  setInterval(() => { if (!document.hidden && game === 'r6') update(); }, 60000);
+  return update;
+})();
+
 function updateControls() {
+  updateAudience();
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = COPY[lang][el.dataset.i18n]; });
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang === lang)));
