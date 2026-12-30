@@ -42,14 +42,14 @@ async function faceitGet(p, tries = 4) {
     }
     if (res.ok) return res.json();
     if (res.status === 404) return null;
-    if (res.status === 429) {
+    if (res.status === 429 && i < tries - 1) {
       await sleep(2000 * (i + 1));
       continue;
     }
     if (i === tries - 1) throw new Error(`FACEIT ${res.status} на ${p}`);
     await sleep(1000 * (i + 1));
   }
-  return null;
+  throw new Error(`FACEIT: исчерпаны попытки на ${p}`);
 }
 
 // Роли хаба, которыми администрация отмечает проверенных девушек
@@ -71,14 +71,18 @@ async function fetchHubMembers() {
   const members = [];
   for (let offset = 0; offset < 5000; offset += 50) {
     const page = await faceitGet(`/hubs/${HUB_ID}/members?offset=${offset}&limit=50`);
-    const items = page?.items ?? [];
+    // Ошибка или некорректный ответ — не последняя страница списка.
+    if (!Array.isArray(page?.items)) {
+      throw new Error(`FACEIT: отсутствует список участников хаба (offset=${offset})`);
+    }
+    const items = page.items;
     for (const it of items) {
       members.push({ playerId: it.user_id, nickname: it.nickname, roles: it.roles ?? [] });
     }
-    if (items.length < 50) break;
+    if (items.length < 50) return members;
     await sleep(300);
   }
-  return members;
+  throw new Error("FACEIT: достигнут предел пагинации участников хаба (5000)");
 }
 
 async function fetchPlayer(playerId) {
@@ -180,6 +184,10 @@ async function main() {
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+  // Сбой профиля не означает, что участница покинула клуб.
+  // Не публикуем неполный рейтинг, даже если часть профилей загрузилась.
+  if (failed) throw new Error(`Не удалось получить профили: ${failed}. Предыдущий world.json сохранён`);
 
   const payload = {
     updatedAt: Date.now(),
