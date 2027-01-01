@@ -625,6 +625,15 @@ function selectPlatform(value) {
   dom['r6-archive'].open = Boolean(platform && !snapshot.players.some(p => p.platform === platform));
 }
 
+function rememberR6Archive() {
+  const params = new URLSearchParams(location.search);
+  if (platform) params.set('platform', platform.toLowerCase());
+  else params.delete('platform');
+  if (dom.year.value) params.set('year', dom.year.value);
+  else params.delete('year');
+  globalThis.history?.replaceState(null, '', '?' + params + (location.hash || ''));
+}
+
 function bestResultLink(result) {
   if (!result) return '—';
   const { page: tournamentPage, place } = result;
@@ -938,8 +947,14 @@ async function load() {
         .sort((a, b) => Number(Boolean(b.event.organizer)) - Number(Boolean(a.event.organizer)) ||
           Number(Boolean(a.event.kind)) - Number(Boolean(b.event.kind)) ||
           compareEventRecency(a, b, catalog));
-      const initial = new URLSearchParams(location.search).get('platform')?.toUpperCase();
+      const params = new URLSearchParams(location.search);
+      const initial = params.get('platform')?.toUpperCase();
       if (initial === 'PC' || initial === 'PS4') selectPlatform(initial);
+      const year = params.get('year');
+      if (year && [...dom.year.options].some(option => option.value === year && !option.hidden)) {
+        dom.year.value = year;
+        dom['r6-archive'].open = true;
+      }
     }
     restoreCounterStrikeFilters();
     dom.filters.hidden = players.length === 0;
@@ -955,6 +970,7 @@ for (const [control, event] of [
 ]) {
   control.addEventListener(event, () => {
     page = 1;
+    if (game === 'r6' && control === dom.year) rememberR6Archive();
     render();
   });
 }
@@ -966,10 +982,7 @@ if (game === 'r6') {
       if (!snapshot || platform === value) return;
       selectPlatform(value);
       render();
-      const params = new URLSearchParams(location.search);
-      if (value) params.set('platform', value.toLowerCase());
-      else params.delete('platform');
-      globalThis.history?.replaceState(null, '', '?' + params + (location.hash || ''));
+      rememberR6Archive();
     });
   }
 }
@@ -982,6 +995,12 @@ document.querySelectorAll('[data-lang]').forEach(button => {
   });
 });
 
+if (game === 'r6') {
+  document.querySelectorAll('.stats-nav a').forEach(anchor => {
+    if (anchor.hasAttribute('aria-current')) anchor.setAttribute('href', '');
+    else anchor.search = '?game=r6';
+  });
+}
 document.querySelectorAll('.game-nav [data-game]').forEach(anchor => {
   if (anchor.dataset.game === (isCounterStrike ? 'cs2' : game)) anchor.setAttribute('aria-current', 'page');
   else anchor.removeAttribute('aria-current');

@@ -236,8 +236,10 @@ for (const withConsoleRoster of [false, true]) {
   nodes.year.value = '2020';
   nodes.year.events.change();
   assert.equal(list.children.length, 1);
+  assert.equal(app.run('location.search'), '?game=r6&platform=ps4&year=2020');
   nodes['platform-pc'].events.click();
   assert.equal(nodes.year.value, '');
+  assert.equal(app.run('location.search'), '?game=r6&platform=pc');
   assert.equal(nodes.players.hidden, false);
   assert.match(nodes.rows.textContent, /ПК/);
   assert.doesNotMatch(nodes.rows.textContent, /PS4/);

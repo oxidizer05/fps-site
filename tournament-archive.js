@@ -68,17 +68,20 @@ const tournamentArchive = (() => {
     for (const key of keys) select.add(new Option(labels?.[key] || key, key));
     if (keys.includes(value)) select.value = value;
   }
-  filters.addEventListener('change', () => {
+  function archiveHash() {
     const query = new URLSearchParams();
     for (const select of [game, year, kind]) {
       if (select.value) query.set(select.id.slice(7), select.value);
     }
-    // Leave the last selected filters in the URL when a report is opened.
-    history.replaceState(null, '', '#archive' + (query.size ? '?' + query : ''));
+    return '#archive' + (query.size ? '?' + query : '');
+  }
+  filters.addEventListener('change', () => {
+    history.replaceState(null, '', archiveHash());
     render(language);
   });
   function row(e) {
-    const a = link('#event/' + e.id, null, 'archive-row ' + e.game);
+    // Keep the filters in navigation links, even across reloads and new tabs.
+    const a = link('#event/' + e.id + back.slice('#archive'.length), null, 'archive-row ' + e.game);
     const when = element('div', null, 'event-date');
     when.append(element('span', dates(e)), element('small', e.finalOnly ? w.matchDay : [e.platform, e.region].filter(Boolean).join(' · ')));
     const name = element('div', null, 'event-title');
@@ -96,12 +99,15 @@ const tournamentArchive = (() => {
     a.append(when, name, podium, element('div', e.prizeRub ? rub(e.prizeRub) : '', 'event-prize'), arrow);
     return a;
   }
-  function list() {
+  function restoreFilters() {
     const q = new URLSearchParams(location.hash.split('?')[1]);
-    back = location.hash.startsWith('#archive?') ? location.hash : '#archive';
     choices(game, w.allGames, distinct(e => e.game), q.get('game'), games);
     choices(year, w.allYears, distinct(e => e.start.slice(0, 4)), q.get('year'));
     choices(kind, w.allKinds, distinct(category), q.get('kind'), w);
+    back = archiveHash();
+    document.getElementById('archive-link').href = back;
+  }
+  function list() {
     const selected = events.filter(e => (!game.value || e.game === game.value) &&
       (!year.value || e.start.startsWith(year.value)) && (!kind.value || category(e) === kind.value));
     const count = element('div', null, 'archive-meta');
@@ -141,7 +147,7 @@ const tournamentArchive = (() => {
     const copy = element('button', w.copy);
     copy.type = 'button';
     copy.onclick = async () => {
-      const url = location.href;
+      const url = new URL('#event/' + e.id, location.href).href;
       try {
         await navigator.clipboard.writeText(url);
         copy.textContent = w.copied;
@@ -245,8 +251,10 @@ const tournamentArchive = (() => {
     date = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', {
       day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
     });
+    restoreFilters();
     if (isReport) {
-      report(events.find(e => e.id === location.hash.slice(7)));
+      const eventId = location.hash.slice(7).split('?')[0];
+      report(events.find(e => e.id === eventId));
       if (lastEvent !== location.hash) {
         lastEvent = location.hash;
         if (results.getBoundingClientRect().top < 0) results.scrollIntoView();
@@ -255,7 +263,7 @@ const tournamentArchive = (() => {
     } else {
       list();
       if (lastEvent) {
-        const current = [...results.querySelectorAll('.archive-row')].find(a => a.hash === lastEvent);
+        const current = [...results.querySelectorAll('.archive-row')].find(a => a.hash.split('?')[0] === lastEvent.split('?')[0]);
         current?.focus({preventScroll: true});
         current?.scrollIntoView({block: 'nearest'});
         lastEvent = null;

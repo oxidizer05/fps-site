@@ -407,6 +407,10 @@ const updateAudience = (() => {
 function updateControls() {
   updateAudience();
   document.documentElement.lang = lang;
+  document.querySelectorAll('.stats-nav a').forEach(anchor => {
+    if (anchor.hasAttribute('aria-current')) anchor.setAttribute('href', '');
+    else anchor.search = game === 'r6' ? '?game=r6' : '';
+  });
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = COPY[lang][el.dataset.i18n]; });
   document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang === lang)));
   search.placeholder = game === 'r6' ? COPY[lang].siegeSearch : COPY[lang].search;

@@ -222,7 +222,14 @@ body::before {
   border: 1px solid rgba(206,97,223,0.22);
   border-radius: 4px; padding: 1px 5px; white-space: nowrap;
 }
-.step-note { margin-top: 8px; }
+.r6-guide {
+  margin: 18px 24px 0; padding: 16px; border: 1px solid var(--border-accent);
+  border-radius: 12px; background: var(--accent-subtle); overflow-wrap: anywhere;
+}
+.r6-guide h2 { font-size: 15px; line-height: 1.4; }
+.r6-guide .step-text { color: #ddd; font-size: 13px; }
+.r6-guide .step-btn { min-height: 42px; color: #151117; }
+.r6-guide b { color: #fff; }
 
 .step-btn {
   display: inline-flex; align-items: center; gap: 7px;
@@ -354,6 +361,11 @@ body::before {
     <p data-i18n="sub">Pick why you are here — and get the short path: Discord, roles, and the women's FACEIT hub.</p>
   </section>
 
+  <section id="r6-guide" class="r6-guide" hidden aria-labelledby="r6-title">
+    <h2 id="r6-title"></h2>
+    <p class="step-text"></p>
+    <a class="step-btn" target="_blank" rel="noopener"></a>
+  </section>
   <div class="tracks">
     <button class="track active" type="button" data-track="player">
       <span class="track-ico">
@@ -433,6 +445,15 @@ const I18N = {
     home: 'Home',
     tagline: 'How to join',
     h1: 'Join FPS Girls',
+    r6Heading: 'Rainbow Six Siege',
+    r6Sub: 'Link Ubisoft for a Discord rank role. The FACEIT ranking has separate requirements.',
+    r6Title: 'Get your R6 role in Discord',
+    r6Steps: 'Accept the server rules. In <b>#start-here</b>, press <b>“Ранг R6”</b> or use <b>/r6 link</b>. Link Ubisoft on PC, PlayStation or Xbox. Check your rank with <b>/r6 me</b>.',
+    r6Coach: 'Find R6 players in Discord',
+    r6CoachSteps: 'Accept the rules. In <b>#start-here</b>, select <b>R6</b>, your region and <b>LFP</b> to find players. For a coach, select <b>LFC</b>.',
+    r6Scouting: 'Explore R6 tournament rosters',
+    r6ScoutingText: 'Select PC or PS4 and a year. Some historical events have results only, without player rosters.',
+    r6PlayerHint: 'Your Discord role follows your Flex rank. The FACEIT ranking requires a verified club role and a FACEIT Elo rating. It opens for R6 once five players qualify.',
     sub: "Pick why you are here — and get the short path: Discord, roles, and the women's FACEIT hub.",
     trackPlayerT: 'I want in the ranking',
     trackPlayerS: "I play and want to be in the FPS Girls community ranking",
@@ -449,6 +470,15 @@ const I18N = {
     home: 'На главную',
     tagline: 'Как вступить',
     h1: 'Вступай в FPS Girls',
+    r6Heading: 'Rainbow Six Siege',
+    r6Sub: 'Привязка Ubisoft даёт роль в Discord. Для рейтинга FACEIT нужны отдельные шаги.',
+    r6Title: 'Как получить роль R6 в Discord',
+    r6Steps: 'Прими правила сервера. В <b>#start-here</b> нажми <b>«Ранг R6»</b> или введи <b>/r6 link</b>. Привяжи Ubisoft на ПК, PlayStation или Xbox. Проверить ранг можно командой <b>/r6 me</b>.',
+    r6Coach: 'Как найти игроков R6 в Discord',
+    r6CoachSteps: 'Прими правила сервера. В <b>#start-here</b> выбери <b>R6</b>, регион и роль <b>LFP</b> для поиска игроков. Если нужен тренер, выбери <b>LFC</b>.',
+    r6Scouting: 'Посмотри составы на турнирах R6',
+    r6ScoutingText: 'Выбери ПК или PS4 и год. У части архивных турниров есть только результаты без составов.',
+    r6PlayerHint: 'Роль в Discord зависит от ранга Flex. Для рейтинга FACEIT нужны роль в клубе и Elo в игре. Таблица R6 откроется, когда эти условия выполнят пять участниц.',
     sub: 'Выбери, зачем ты здесь, — покажем короткий путь: Discord, роли и женский хаб на FACEIT.',
     trackPlayerT: 'Хочу в рейтинг',
     trackPlayerS: 'Я играю и хочу попасть в рейтинг сообщества FPS Girls',
@@ -476,8 +506,7 @@ const CONTENT = {
       {
         t: 'Join our Discord',
         d: 'Roles, team search, tournaments and verification all live there. You will land in the <span class="ch">#rules-server</span> channel.<br><b>From Russia</b> Discord opens only with a VPN, it is blocked there. Turn the VPN on before you press the button, otherwise the invite page will not load.',
-        b: { label: 'Open Discord', href: LINKS.discord, ext: true },
-        r6Note: 'In Discord, accept the rules, then click “Ранг R6” in <span class="ch">#start-here</span> to link Ubisoft.'
+        b: { label: 'Open Discord', href: LINKS.discord, ext: true }
       },
       {
         t: 'Accept the rules and pick your game',
@@ -534,6 +563,7 @@ const CONTENT = {
         a: 'Only the server moderators who review requests. It is not posted in any public channel, on the site or in the ranking.'
       },
       {
+        ranking: true,
         q: 'Why am I not in the ranking?',
         a: 'The table only lists FPS Girls hub members holding the <b>FPS Girls CS / R6 / Valorant</b> hub role, which club admins assign after your Discord verification. Check that you joined the hub and passed verification, then give it a day — the data refreshes once every 24 hours.'
       },
@@ -574,8 +604,7 @@ const CONTENT = {
       {
         t: 'Вступи в наш Discord',
         d: 'Там роли, поиск команды, турниры и верификация. После входа ты попадёшь в канал <span class="ch">#rules-server</span>.<br><b>Из России</b> Discord открывается только через VPN, там он заблокирован. Включи VPN до того, как нажмёшь кнопку, иначе приглашение не откроется.',
-        b: { label: 'Открыть Discord', href: LINKS.discord, ext: true },
-        r6Note: 'В Discord прими правила, затем в <span class="ch">#start-here</span> нажми «Ранг R6», чтобы привязать Ubisoft.'
+        b: { label: 'Открыть Discord', href: LINKS.discord, ext: true }
       },
       {
         t: 'Прими правила и выбери игру',
@@ -632,6 +661,7 @@ const CONTENT = {
         a: 'Только модераторы сервера, которые проверяют заявки. В общих каналах, на сайте и в рейтинге его нет.'
       },
       {
+        ranking: true,
         q: 'Почему меня нет в рейтинге?',
         a: 'В таблицу попадают только участницы хаба FPS Girls с ролью хаба <b>FPS Girls CS / R6 / Valorant</b> — её выдают админы клуба после верификации в Discord. Проверь, что вступила в хаб и прошла верификацию, и подожди сутки: данные обновляются раз в день.'
       },
@@ -666,7 +696,7 @@ const CONTENT = {
 let lang = 'en';
 let track = 'player';
 const joinParams = new URLSearchParams(location.search);
-const isR6 = joinParams.get('game')?.toLowerCase() === 'r6';
+const isR6 = ['r6', 'rainbow_6'].includes(joinParams.get('game')?.toLowerCase());
 
 const t = () => I18N[lang] || I18N.en;
 const c = () => CONTENT[lang] || CONTENT.en;
@@ -674,8 +704,22 @@ const c = () => CONTENT[lang] || CONTENT.en;
 const EXT_ARROW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>';
 
 function renderSteps() {
-  const steps = c()[track] || [];
+  const steps = c()[track];
+  const player = track === 'player';
+  if (isR6) {
+    const guide = document.getElementById('r6-guide');
+    guide.hidden = false;
+    guide.querySelector('h2').textContent = player ? t().r6Title : t().r6Coach;
+    guide.querySelector('p').innerHTML = player ? t().r6Steps : t().r6CoachSteps;
+    guide.querySelector('a').href = LINKS.discord;
+    guide.querySelector('a').textContent = steps[0].b.label;
+    document.querySelector('.cta-row a[href^="leaderboard"]').href = 'leaderboard.html?game=r6';
+  }
   document.getElementById('steps').innerHTML = steps.map((s, i) => {
+    if (isR6 && !player && s.b?.href === LINKS.board) {
+      s = { t: t().r6Scouting, d: t().r6ScoutingText,
+        b: { label: 'Liquipedia · R6', href: 'liquipedia.html?game=r6', ghost: true } };
+    }
     const btn = s.b
       ? '<a class="step-btn' + (s.b.ghost ? ' ghost' : '') + '" href="' + s.b.href + '"' +
         (s.b.ext ? ' target="_blank" rel="noopener"' : '') + '>' + s.b.label + (s.b.ext ? EXT_ARROW : '') + '</a>'
@@ -685,37 +729,53 @@ function renderSteps() {
       '<div class="step-body">' +
         '<div class="step-title">' + s.t + '</div>' +
         '<div class="step-text">' + s.d + '</div>' + btn +
-        (isR6 && s.r6Note ? '<p class="step-text step-note">' + s.r6Note + '</p>' : '') +
       '</div></li>';
   }).join('');
-  document.getElementById('hint').innerHTML = c()[track === 'player' ? 'playerHint' : 'coachHint'];
+  if (isR6) keepR6Links();
+  document.getElementById('hint').innerHTML = player ? (isR6 ? t().r6PlayerHint : c().playerHint) : c().coachHint;
   const perks = document.getElementById('perks');
-  const list = track === 'player' ? (c().perks || []) : [];
+  const list = player && !isR6 ? (c().perks || []) : [];
   perks.hidden = !list.length;
   perks.innerHTML = list.length
     ? '<div class="perks-title">' + c().perksTitle + '</div><ul>' + list.map(p => '<li>' + p + '</li>').join('') + '</ul>'
     : '';
 }
 
+function keepR6Links() {
+  document.querySelectorAll('a[href="leaderboard.html#donations"]').forEach(link => {
+    link.href = 'leaderboard.html?game=r6#donations';
+  });
+}
+
 function renderFaq() {
   document.getElementById('faq').innerHTML = (c().faq || []).map(f =>
-    '<details><summary>' + f.q + '</summary><div class="a">' + f.a + '</div></details>'
+    '<details><summary>' + f.q + '</summary><div class="a">' +
+    (isR6 && f.ranking ? t().r6PlayerHint : f.a) + '</div></details>'
   ).join('');
+  if (isR6) keepR6Links();
 }
 
 function setTrack(nextTrack, updateHash = true) {
-  track = CONTENT.en[nextTrack] ? nextTrack : 'player';
-  document.querySelectorAll('.track').forEach(b => b.classList.toggle('active', b.dataset.track === track));
+  track = nextTrack === 'coach' ? 'coach' : 'player';
+  document.querySelectorAll('.track').forEach(b => {
+    b.classList.toggle('active', b.dataset.track === track);
+    b.setAttribute('aria-pressed', String(b.dataset.track === track));
+  });
   renderSteps();
-  if (updateHash) history.replaceState(null, '', '#' + track);
+  if (updateHash && location.hash !== '#' + track) history.pushState(null, '', '#' + track);
 }
 
 function setLang(l) {
-  lang = I18N[l] ? l : 'en';
+  lang = Object.hasOwn(I18N, l) ? l : 'en';
   const tr = t();
   document.documentElement.lang = lang;
   document.title = tr.title;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr[el.dataset.i18n]; });
+  if (isR6) {
+    document.title = tr.r6Heading + ' · ' + tr.title;
+    document.querySelector('.intro h1').textContent = tr.r6Heading;
+    document.querySelector('.intro p').textContent = tr.r6Sub;
+  }
   document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
   try { localStorage.setItem('fpsg-lang', lang); } catch (e) {}
   renderSteps();
@@ -727,8 +787,13 @@ document.querySelectorAll('.track').forEach(b => b.addEventListener('click', () 
 
 // Ветку можно открыть ссылкой: join.html#coach или ?track=coach — так на неё
 // можно вести с рейтинга и из постов.
-const wanted = location.hash.slice(1) || joinParams.get('track') || 'player';
-setTrack(wanted, false);
+function restoreTrack() {
+  const hash = location.hash.slice(1).toLowerCase();
+  const source = ['player', 'coach'].includes(hash) ? hash : joinParams.get('track')?.toLowerCase();
+  setTrack(source, false);
+}
+restoreTrack();
+window.addEventListener('hashchange', restoreTrack);
 
 let saved = null;
 try { saved = localStorage.getItem('fpsg-lang'); } catch (e) {}
@@ -739,59 +804,8 @@ function detectLang() {
   return ls.some(l => /^(ru|be|kk|ky|uz|tg)\b/i.test(l)) ? 'ru' : 'en';
 }
 setLang(saved || detectLang());
-
-// Счётчик посетителей (Cloudflare Worker на /api/counter). Визит — не чаще
-// раза в день на браузер. Если воркер недоступен, блок просто не показываем.
-(function () {
-  const el = document.getElementById('visitor-counter');
-  if (!el) return;
-  const API = '/api/counter';
-  const L = {
-    ru: (total, freq) => '👥 ' + total + ' всего · ' + freq + ' часто заходят',
-    en: (total, freq) => '👥 ' + total + ' total · ' + freq + ' regulars',
-  };
-  let counts = null;
-  const fmt = (n) => Number(n).toLocaleString(document.documentElement.lang === 'ru' ? 'ru-RU' : 'en-US');
-  const draw = () => {
-    if (!counts) return;
-    const l = document.documentElement.lang === 'ru' ? 'ru' : 'en';
-    el.textContent = L[l](fmt(counts.total), fmt(counts.frequent));
-    el.style.display = '';
-  };
-  let vid = null;
-  try { vid = localStorage.getItem('fpsg_vid'); } catch (e) {}
-  if (!vid) {
-    vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
-    try { localStorage.setItem('fpsg_vid', vid); } catch (e) {}
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  let newDay = true;
-  try { newDay = localStorage.getItem('fpsg_lastday') !== today; if (newDay) localStorage.setItem('fpsg_lastday', today); } catch (e) {}
-  const url = newDay ? (API + '/hit?vid=' + encodeURIComponent(vid)) : API;
-  fetch(url, { cache: 'no-store' })
-    .then(r => (r.ok ? r.json() : null))
-    .then(d => { if (d && typeof d.total === 'number') { counts = d; draw(); } })
-    .catch(() => {});
-  document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(draw, 0)));
-})();
-// Счётчик кликов по внешним кнопкам (Discord, FACEIT-хаб). Шлёт имя кнопки
-// в воркер /api/counter/click, без личных данных. Сравниваем с числом
-// использований инвайта в Discord и видим, сколько людей теряется по дороге.
-// Хаб = только ссылка на клуб FACEIT: ссылки на профили игроков в рейтинге не считаем.
-// Воркер недоступен — клики просто не считаются, кнопки работают как обычно.
-(function () {
-  const PAGE = 'join';
-  document.addEventListener('click', e => {
-    const a = e.target.closest && e.target.closest('a[href]');
-    if (!a) return;
-    const href = a.getAttribute('href') || '';
-    const target = href.includes('discord.gg') ? 'discord' : /faceit\.com\/.*\/club\//.test(href) ? 'hub' : '';
-    if (!target) return;
-    const url = '/api/counter/click?b=' + PAGE + '_' + target;
-    try { if (!(navigator.sendBeacon && navigator.sendBeacon(url))) fetch(url, { method: 'POST', keepalive: true }).catch(() => {}); } catch (err) {}
-  });
-})();
 </script>
+<script src="site-counter.js?v=0f3b563758" data-page="join" defer></script>
 <script src="report-link.js" defer></script>
 </body>
 </html>
